@@ -29,6 +29,11 @@ Templates for the same plugin with other backends: [Rust](https://github.com/fuz
 
 ## Create a plugin
 
+> **Use cookiecutter, not GitHub's "Use this template" button.** The button copies this template's
+> source, including the unrendered `{{cookiecutter.plugin_slug}}/` directory, not a ready plugin. If you
+> already used it, clone your copy and run cookiecutter on that directory instead
+> (`python -m cookiecutter path/to/your-copy`).
+
 You need Docker, bash and git. Run cookiecutter in a container:
 
 ```bash
