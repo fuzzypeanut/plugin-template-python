@@ -1,0 +1,12 @@
+target/
+node_modules/
+dist/
+*.key
+*.pem
+*.pk8
+.env
+publisher.pub
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,23 @@
+{
+  "plugin_name": "Hello World",
+  "plugin_slug": "{{ cookiecutter.plugin_name | lower | replace(' ', '-') | replace('_', '-') }}",
+  "publisher": "org.example",
+  "plugin_id": "{{ cookiecutter.publisher }}.{{ cookiecutter.plugin_slug }}",
+  "description": "A FuzzyPeanut plugin that stores a greeting for each member.",
+  "author": "Your Name",
+  "github_owner": "your-github-account",
+  "license": [
+    "Apache-2.0",
+    "MIT",
+    "LicenseRef-Proprietary"
+  ],
+  "_copy_without_render": [
+    "backend/uv.lock",
+    "web/package-lock.json",
+    "web/src/*.svelte",
+    ".github/workflows/*",
+    "tests/fixtures/*",
+    "contracts/*.json",
+    ".claude/*"
+  ]
+}

@@ -1,0 +1,7 @@
+Copyright (c) {% now 'utc', '%Y' %} {{ cookiecutter.author }}. All rights reserved.
+
+This software is proprietary. No license is granted to copy, modify or
+distribute it except under a separate written agreement with the copyright
+holder.
+
+Third-party components keep their own licenses; see the license inventory.

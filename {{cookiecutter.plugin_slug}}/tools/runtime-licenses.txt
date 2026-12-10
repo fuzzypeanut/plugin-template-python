@@ -1,0 +1,37 @@
+# Reviewed runtime components: "kind | name | version | license | exception reason (required if not accepted)".
+# Checked by tools/licenses.py. Update it when the interpreter or base image changes; bash tools/licenses.sh
+# says what moved.
+#
+# The interpreter is uv's standalone CPython (python-build-standalone release 20261201). Licenses of its bundled
+# libraries are taken from that release's pythonbuild/downloads.json. The Dockerfile deletes the _dbm module
+# (Berkeley DB, Sleepycat) and _tkinter with Tcl/Tk and X11, so those libraries are not shipped. GNU readline
+# and GDBM are not in the build at all (it uses libedit).
+runtime | cpython | 3.14.10 | Python-2.0 AND CNRI-Python |
+runtime | bzip2 (in cpython) | 1.0.8 | bzip2-1.0.6 |
+runtime | expat (in cpython) | 2.11.0 | MIT |
+runtime | libedit (in cpython) | 20260512-3.1 | BSD-3-Clause |
+runtime | libffi (in cpython) | 3.8.2 | MIT |
+runtime | mpdecimal (in cpython) | 4.0.0 | BSD-2-Clause |
+runtime | ncurses (in cpython) | 6.5 | X11 |
+runtime | openssl (in cpython) | 3.5.10 | Apache-2.0 |
+runtime | sqlite (in cpython) | 3.54.1 | blessing |
+runtime | libuuid (in cpython) | 1.0.3 | BSD-3-Clause |
+runtime | xz (in cpython) | 5.8.4 | 0BSD |
+runtime | zlib (in cpython) | 1.4 | Zlib |
+runtime | zstd (in cpython) | 1.6.0 | BSD-3-Clause |
+# Debian packages of the runtime base image (gcr.io/distroless/cc-debian13, pinned by digest in Dockerfile).
+# Licenses read from each package's /usr/share/doc/<package>/copyright in that image.
+deb | base-files | 13.8+deb13u8 | GPL-2.0-or-later | Data files only (os-release, common license texts); no code is linked.
+deb | ca-certificates | 20250419+deb13u1 | MPL-2.0 |
+deb | gcc-14-base | 14.2.0-19 | GPL-3.0-or-later WITH GCC-exception-3.1 | Documentation directory only.
+deb | libc6 | 2.41-12+deb13u6 | LGPL-2.1-or-later | Unmodified glibc, dynamically linked; source at sources.debian.org.
+deb | libgcc-s1 | 14.2.0-19 | GPL-3.0-or-later WITH GCC-exception-3.1 | GCC runtime library exception permits linking.
+deb | libgomp1 | 14.2.0-19 | GPL-3.0-or-later WITH GCC-exception-3.1 | GCC runtime library exception permits linking.
+deb | libssl3t64 | 3.5.10-1~deb13u1 | Apache-2.0 |
+deb | libstdc++6 | 14.2.0-19 | GPL-3.0-or-later WITH GCC-exception-3.1 | GCC runtime library exception permits linking.
+deb | libzstd1 | 1.5.7+dfsg-1+deb13u1 | BSD-3-Clause OR GPL-2.0-only |
+deb | media-types | 13.0.0 | LicenseRef-public-domain | Public-domain data file (mime.types).
+deb | netbase | 6.5 | GPL-2.0-only | Data files only (/etc/services, /etc/protocols); no code is linked.
+deb | tzdata | 2026f-0+deb13u1 | LicenseRef-public-domain | Public-domain time zone data.
+deb | tzdata-legacy | 2026f-0+deb13u1 | LicenseRef-public-domain | Public-domain time zone data.
+deb | zlib1g | 1:1.3.dfsg+really1.3.1-1+deb13u1 | Zlib |

@@ -1,0 +1,81 @@
+# FuzzyPeanut plugin template: Python
+
+A [cookiecutter](https://cookiecutter.readthedocs.io/) template for a [FuzzyPeanut](https://github.com/fuzzypeanut/fuzzypeanut)
+plugin with a **Python backend** and a **Svelte 5 + TypeScript frontend module**. The generated project is a
+working "hello world": each member keeps a greeting, stored per organization. It already does what every
+real plugin must do:
+
+- **Backend** (Starlette, uvicorn, asyncpg, cryptography, the FuzzyPeanut Python SDK; managed with uv):
+  - mutual-TLS listener and the workload credential bundle
+  - liveness and the signed readiness proof the deployment controller verifies
+  - an Authorization check on every request, failing closed
+  - tenant-scoped PostgreSQL with forward-only migrations
+  - a trimmed standalone CPython 3.14 on a distroless glibc image, for AMD64 and ARM64
+- **Frontend**: the Shell mount contract, a single digest-bound `main.js`, Public CSS styling and
+  accessible markup.
+- **Packaging**: the manifest, OpenAPI contract, digest filling and Ed25519 signing (RFC 8785
+  canonical JSON), plus verification and a schema check.
+- **Tests**: unit tests, then a service test of the real image against disposable PostgreSQL over TLS with
+  the platform's role model, then packaging, signature and tamper checks. Everything runs in pinned
+  containers.
+- **CI**: the test suite on AMD64 and ARM64, a license policy and inventory check, DCO and public-history
+  checks, and a tag-driven release that builds a multi-architecture OCI index and publishes a signed
+  package.
+- **Agent guidance**: a detailed `AGENTS.md` (loaded by Claude Code through `CLAUDE.md`, and read by other
+  coding agents) and skills for the common tasks: customizing the template, adding routes, permissions
+  and migrations, frontend work, capabilities, admission review, releasing and platform updates.
+
+Templates for the same plugin with other backends: [Rust](https://github.com/fuzzypeanut/plugin-template-rust), [TypeScript (Bun)](https://github.com/fuzzypeanut/plugin-template-typescript).
+
+## Create a plugin
+
+You need Docker, bash and git. Run cookiecutter in a container:
+
+```bash
+docker run --rm -it --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/out" -w /out python:3.13-slim \
+  sh -c 'pip install -q cookiecutter==2.6.0 && python -m cookiecutter gh:fuzzypeanut/plugin-template-python'
+```
+
+If you already have cookiecutter installed, run `cookiecutter gh:fuzzypeanut/plugin-template-python`.
+
+| Prompt | Meaning |
+| --- | --- |
+| `plugin_name` | Display name, e.g. `Team Notes` |
+| `plugin_slug` | Lowercase key, e.g. `team-notes` (defaults from the name) |
+| `publisher` | Reverse-DNS namespace you control, e.g. `com.example` or `io.github.yourname` |
+| `plugin_id` | `<publisher>.<plugin_slug>`; keep the default |
+| `description` | One sentence shown to administrators |
+| `author` | Copyright holder |
+| `github_owner` | GitHub account that will host the repository and its GHCR image |
+| `license` | `Apache-2.0`, `MIT` or `LicenseRef-Proprietary`. Your plugin may use any license. |
+
+Invalid identifiers are refused before anything is generated. Then:
+
+```bash
+cd team-notes
+git init -b main && git add . && git commit -s -m "Create Team Notes from the FuzzyPeanut plugin template"
+bash tests/run.sh
+```
+
+Open the project with your coding agent and ask it to run the `customize-template` skill.
+
+## Status
+
+FuzzyPeanut is a development preview. Things to know before relying on this template:
+
+- **SDKs:** the platform SDKs are not on PyPI or npm yet. The template pins the Python SDK to a commit
+  of the platform repository.
+- **Installation:** installing third-party plugins into a running suite is still being built ([PRD 0031](https://github.com/fuzzypeanut/fuzzypeanut/pull/64)).
+  Until it lands, you can build, test, sign and release a plugin, but there is no supported path to
+  install it.
+- **Qualification:** there is no public platform release to qualify against yet, so the generated
+  service test is the strongest check available.
+
+## Develop the template
+
+See [AGENTS.md](AGENTS.md). `bash tools/check-template.sh OUT` renders projects with default and awkward
+answers. Then run `bash OUT/hello-world/tests/run.sh` to run the generated suite.
+
+## License
+
+The template is [Apache-2.0](LICENSE). Projects you generate from it take the license you choose.

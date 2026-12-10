@@ -1,0 +1,35 @@
+# Template CI: render checks, then the generated project's full suite on AMD64 and ARM64.
+name: Template
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  generated-project:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Render checks
+        run: bash tools/check-template.sh "$RUNNER_TEMP/generated"
+      - name: Generated project test suite
+        working-directory: ${{ runner.temp }}/generated/hello-world
+        run: bash tests/run.sh
+      - name: Generated project license policy
+        if: matrix.runner == 'ubuntu-24.04'
+        working-directory: ${{ runner.temp }}/generated/hello-world
+        run: |
+          git init -q && git add -A
+          bash tools/licenses.sh
+          git diff --exit-code THIRD_PARTY_LICENSES.md || {
+            echo "::error::The template's THIRD_PARTY_LICENSES.md is stale. Regenerate it in a generated project and copy it back."
+            exit 1
+          }

@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "{{ cookiecutter.plugin_id }}",
+  "name": {{ cookiecutter.plugin_name | tojson }},
+  "description": {{ cookiecutter.description | tojson }},
+  "publisher": "{{ cookiecutter.publisher }}",
+  "version": "0.1.0",
+  "license": "{{ cookiecutter.license }}",
+  "category": "application",
+  "platform": ">=1.0.0 <2.0.0",
+  "sdks": {
+    "python": ">=0.1.0 <0.2.0",
+    "typescript": ">=0.1.0 <0.2.0"
+  },
+  "dependencies": [],
+  "capabilities": {
+    "provided": [],
+    "consumed": []
+  },
+  "permissions": {
+    "definitions": [
+      {
+        "id": "{{ cookiecutter.plugin_id }}.use",
+        "description": {{ ("Use " ~ cookiecutter.plugin_name ~ " and keep your own greeting") | tojson }}
+      }
+    ],
+    "requests": [
+      {
+        "id": "{{ cookiecutter.plugin_id }}.use",
+        "optional": false
+      }
+    ]
+  },
+  "services": [
+    {
+      "id": "api",
+      "image": {
+        "repository": "ghcr.io/{{ cookiecutter.github_owner | lower }}/{{ cookiecutter.plugin_slug }}",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "port": 8080,
+      "health": {
+        "liveness": {"path": "/health", "timeoutSeconds": 2, "periodSeconds": 10},
+        "readiness": {"path": "/health", "timeoutSeconds": 2, "periodSeconds": 10}
+      },
+      "resources": {
+        "cpuMillis": 250,
+        "memoryMiB": 64
+      },
+      "storage": {
+        "database": true
+      },
+      "migration": {
+        "targetRevision": "0001",
+        "mode": "expand"
+      }
+    }
+  ],
+  "frontend": {
+    "entrypoint": "/main.js",
+    "assets": [
+      {"path": "/main.js", "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+    ],
+    "mountApi": ">=1.0.0 <2.0.0"
+  },
+  "registrations": {
+    "routes": [
+      {
+        "id": "api",
+        "prefix": "/api/v1/plugins/{{ cookiecutter.plugin_id }}",
+        "service": "api",
+        "methods": ["GET", "PUT"],
+        "contract": {
+          "path": "/api.openapi.json",
+          "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "permission": "{{ cookiecutter.plugin_id }}.use"
+      }
+    ],
+    "resourceTypes": []
+  },
+  "events": {
+    "published": [],
+    "subscribed": []
+  },
+  "upgrade": {
+    "from": ">=0.1.0 <1.0.0",
+    "strategy": "compatible"
+  },
+  "integrity": {
+    "keyId": "{{ cookiecutter.publisher }}.release",
+    "signature": "unsigned"
+  }
+}

@@ -1,0 +1,43 @@
+---
+name: admission-review
+description: Review the plugin package against the FuzzyPeanut Registry's admission checks and this repository's rules before a release or a significant change. Use before tagging a release, after manifest changes, or when asked to audit the plugin.
+---
+
+# Admission review
+
+Work through every item and report each as pass, fail or not applicable, with evidence (file and line, or
+command output). Do not mark an item passed without checking it.
+
+## Automated
+
+- `bash tests/run.sh` ends with `All tests passed.` (includes schema validation, namespace rules, signature
+  and digest verification, and the tamper check).
+- `bash tools/licenses.sh` passes and `git diff --exit-code THIRD_PARTY_LICENSES.md` is clean.
+
+## Registry admission checks (contracts/plugin-manifest.md)
+
+| Code | Check here |
+| --- | --- |
+| NAMESPACE_VIOLATION / DUPLICATE_ID | `id` is `<publisher>.<slug>`; every permission, capability, resource type and event ID starts with `id.`; no duplicate route, service, permission or capability keys |
+| ROUTE_CONFLICT | every prefix starts with `/api/v1/plugins/<id>`; no two routes overlap for intersecting methods; no percent-encoding |
+| REFERENCE_UNKNOWN / CONTRACT_MISMATCH | each route's `service` exists; each route's `permission` is defined and requested; each provided capability names an existing route; every contract path is a file `tools/package.py` ships; `frontend.entrypoint` is among `frontend.assets` |
+| ARTIFACT_MISMATCH | digests come only from `tools/package.py`; the image is referenced by digest; `verify` passes |
+| SIGNATURE_INVALID / PUBLISHER_UNTRUSTED | `integrity.keyId` names your publisher key; operators were given the matching public key for the `publisher` namespace |
+| GRANT_REQUIRED | every newly requested permission is called out in release notes (operators must re-approve) |
+| WORKLOAD_POLICY / MIGRATION_POLICY | `resources` are realistic; `storage.database` matches reality; `migration.targetRevision` is the latest migration; `upgrade.from` covers the versions you tested; destructive changes use `maintenance` with a documented recovery |
+| SDK_INCOMPATIBLE / PLATFORM_INCOMPATIBLE | `sdks.python` covers the SDK version in `uv.lock`; `platform` and `frontend.mountApi` ranges are ones you built against |
+
+## Code rules (AGENTS.md section 3)
+
+- Every handler begins with `member`; no route bypasses it (read every `Route` in
+  `backend/src/fp_plugin_api/main.py`).
+- Every SQL statement is scoped by organization (and subject for personal data).
+- No secrets, tokens or member content in logs or error bodies.
+- No outbound network calls beyond Authorization and PostgreSQL unless an egress profile is declared.
+- The frontend uses only `context.request`, cleans up on unmount, and emits only `dist/main.js`.
+- `plugin.json` `license` matches `LICENSE`; `bash tools/licenses.sh` passes.
+
+## Report
+
+List failures first with the fix you propose. State plainly what could not be checked (for example, live
+Registry admission needs a released platform).
