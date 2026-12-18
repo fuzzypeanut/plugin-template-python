@@ -21,9 +21,13 @@ This repository is a cookiecutter template. `{{cookiecutter.plugin_slug}}/` is t
   contract links in the project `AGENTS.md`). Follow the generated project's `update-platform-sdk` skill,
   applied here.
 - **Keep the three templates aligned.** Rust, TypeScript (Bun) and Python share the frontend, manifest,
+  release tools (`tools/release.sh`, `tools/release.py`, `tests/install.sh`, `tests/install-browser.mjs`),
   packaging tool, test fixtures, workflows, skills and most of `AGENTS.md`. Port shared changes to the
   others.
 - Everything runs in pinned containers; pin images by digest and Actions by commit SHA.
+- **The release path is proven only in CI.** Template CI builds both kinds' release images, runs
+  `tools/release.sh dry-run` and installs the result on the pinned platform (`tests/install.sh`, CI only, about an
+  hour per job when the platform image cache is cold). Moving the platform pin changes what that job installs.
 - License: Apache-2.0. No Claude, Anthropic or other tool attribution in commits, files or PRs.
 - Sign off commits (`git commit -s`); DCO and History checks are required on `main`.
 
@@ -36,4 +40,6 @@ This repository is a cookiecutter template. `{{cookiecutter.plugin_slug}}/` is t
 | `hooks/post_gen_project.py` | Installs the chosen license, removes the frontend for `kind=provider`, prints next steps |
 | `{{cookiecutter.plugin_slug}}/` | The generated plugin project |
 | `tools/check-template.sh` | Render checks (default, awkward and invalid answers) |
-| `.github/workflows/template.yml` | Render checks and the generated suite on both architectures |
+| `tools/generated.sh` | CI: commit a rendered project so its release tools can run |
+| `.github/workflows/template.yml` | Render checks, the generated suite, release images, release dry run and install, on both architectures |
+| `.github/workflows/compat-latest.yml` | Weekly: both kinds against the latest platform (`tests/compat.sh latest`) |

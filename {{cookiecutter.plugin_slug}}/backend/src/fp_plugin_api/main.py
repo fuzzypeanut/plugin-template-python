@@ -38,16 +38,17 @@ from .readiness import challenge, readiness_key, readiness_proof
 
 BUNDLE = Path("/run/fp/workload")
 MIGRATIONS = Path("/usr/share/fp-plugin/migrations")
-FIELDS = ["authorization_origin", "database_url", "workload_identity"]
+FIELDS = ["authorizationOrigin", "databaseUrl", "workloadIdentity"]
 
 
 def config(text: str) -> dict[str, str]:
-    """application.json, written by the operator's provisioning for this exact workload."""
+    """application.json, written by the deployment controller when it enrolls this exact workload.
+    Its members are camelCase (`databaseUrl`, `authorizationOrigin`, `workloadIdentity`)."""
     value = json.loads(text)
     if (not isinstance(value, dict) or sorted(value) != FIELDS
             or not all(isinstance(field, str) for field in value.values())):
         raise ValueError("invalid application.json")
-    if not value["workload_identity"].startswith("fp.workload."):
+    if not value["workloadIdentity"].startswith("fp.workload."):
         raise ValueError("invalid workload identity")
     return value
 
@@ -85,11 +86,11 @@ def application(settings: dict[str, str]) -> Starlette:
 
     @contextlib.asynccontextmanager
     async def lifespan(app: Starlette):
-        dsn, context = database(settings["database_url"], cafile)
+        dsn, context = database(settings["databaseUrl"], cafile)
         app.state.db = await asyncpg.create_pool(dsn, ssl=context, min_size=1, max_size=4)
-        app.state.authority = platform_authority(settings["authorization_origin"], cafile)
+        app.state.authority = platform_authority(settings["authorizationOrigin"], cafile)
         app.state.readiness = readiness_key((BUNDLE / "readiness.pk8").read_bytes())
-        app.state.principal = settings["workload_identity"]
+        app.state.principal = settings["workloadIdentity"]
         try:
             yield
         finally:

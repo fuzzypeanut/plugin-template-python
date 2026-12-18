@@ -2,13 +2,14 @@
 
 Run it in the pinned Python container (see tools/package.sh), never with host tools:
 
-  package  --image REPO@sha256:... [--frontend web/dist/main.js] --version X.Y.Z --key KEY --out DIR
+  package  --image REPO@sha256:... [--frontend web/dist/main.js] --version X.Y.Z --key KEY [--key-id ID] --out DIR
       Fill every digest in plugin.json from exact build outputs, set the version, sign the manifest
       and write DIR/manifest.json plus every referenced file (DIR/main.js, DIR/api.openapi.json).
   verify   --package DIR --public-key PUB
       Recompute every file digest and verify the manifest signature, as the Registry does at admission.
   keygen   --key KEY --public-key PUB
-      Create an Ed25519 publisher key pair and print the raw public key (base64url) for operator trust.
+      Create an Ed25519 key pair (the publisher key or the source index key) and print its raw public key
+      (base64url) and fingerprint for operator trust.
 
 Signing follows the plugin manifest contract: Ed25519 over the RFC 8785 (JCS) canonical bytes of the
 whole manifest with only integrity.signature omitted, encoded as base64url without padding.
@@ -92,6 +93,8 @@ def package(args):
         fail(f"--image repository {repository!r} does not match plugin.json {services[0]['image']['repository']!r}")
     services[0]["image"]["digest"] = image_digest
     manifest["version"] = args.version
+    if args.key_id:
+        manifest["integrity"]["keyId"] = args.key_id
 
     out = Path(args.out)
     if out.exists():
@@ -154,9 +157,10 @@ def keygen(args):
         os.umask(old)
     openssl("pkey", "-in", args.key, "-pubout", "-out", args.public_key)
     raw = openssl("pkey", "-in", args.key, "-pubout", "-outform", "DER")[-32:]
-    print(f"Private key: {args.key} (keep it secret; store it as the FP_PUBLISHER_KEY repository secret)")
+    print(f"Private key: {args.key} (keep it secret; store it as a repository secret, README \"Releasing\")")
     print(f"Public key:  {args.public_key}")
-    print(f"Raw public key for operator trust (base64url): {b64url(raw)}")
+    print(f"Raw public key (base64url): {b64url(raw)}")
+    print(f"Fingerprint (SHA-256 of the raw key): {hashlib.sha256(raw).hexdigest()}")
 
 
 def main():
@@ -167,6 +171,7 @@ def main():
     build.add_argument("--frontend", help="the built main.js; required when plugin.json declares a frontend")
     build.add_argument("--version", required=True)
     build.add_argument("--key", required=True)
+    build.add_argument("--key-id", help="the publisher key ID operators trust; default: integrity.keyId in plugin.json")
     build.add_argument("--out", required=True)
     check = commands.add_parser("verify")
     check.add_argument("--package", required=True)

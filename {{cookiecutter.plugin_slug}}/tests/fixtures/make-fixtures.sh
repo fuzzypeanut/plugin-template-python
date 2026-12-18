@@ -28,7 +28,7 @@ password() { openssl rand -hex 24; }
 password >migration-password
 password >runtime-password
 identity="fp.workload.$(printf 'test-fixture' | sha256sum | cut -d' ' -f1)"
-printf 'postgres://fp_plugin_migration:%s@postgres:5432/fp_plugin?sslrootcert=/fixtures/ca.crt\n' \
+printf 'postgres://fp_plugin_m:%s@postgres:5432/fp_plugin?sslrootcert=/fixtures/ca.crt\n' \
     "$(cat migration-password)" >migration-url
 # The workload credential bundle, mounted read-only at /run/fp/workload.
 mkdir workload
@@ -36,7 +36,7 @@ cp plugin.crt workload/tls.crt
 cp plugin.key workload/tls.key
 cp ca.crt workload/gateway-ca.crt
 cp readiness.pk8 workload/readiness.pk8
-printf '{"database_url":"postgres://fp_plugin_runtime:%s@postgres:5432/fp_plugin","authorization_origin":"https://authorization:8443/","workload_identity":"%s"}\n' \
+printf '{"databaseUrl":"postgres://fp_plugin_r:%s@postgres:5432/fp_plugin","authorizationOrigin":"https://authorization:8443/","workloadIdentity":"%s"}\n' \
     "$(cat runtime-password)" "$identity" >workload/application.json
 printf '%s\n' "$identity" >workload-identity
 rm ca.key

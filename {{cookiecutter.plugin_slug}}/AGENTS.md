@@ -45,13 +45,13 @@ involved (`compat/README.md`).
 
 When documents disagree, this order wins:
 
-1. The platform contracts at the commit this plugin pins (`c14193dd48bcc3cbde355fcf8c8731cb01997faf`):
-   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/c14193dd48bcc3cbde355fcf8c8731cb01997faf/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
-   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/c14193dd48bcc3cbde355fcf8c8731cb01997faf/contracts/authorization/v1.openapi.json)
-   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/c14193dd48bcc3cbde355fcf8c8731cb01997faf/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
-   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/c14193dd48bcc3cbde355fcf8c8731cb01997faf/contracts/identity/v1.md)
-   - [Plugin configuration](https://github.com/fuzzypeanut/fuzzypeanut/blob/c14193dd48bcc3cbde355fcf8c8731cb01997faf/contracts/plugin-configuration/v1.openapi.yaml), [application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/c14193dd48bcc3cbde355fcf8c8731cb01997faf/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/c14193dd48bcc3cbde355fcf8c8731cb01997faf/contracts/ai/v1.md): only when you adopt them
-   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/c14193dd48bcc3cbde355fcf8c8731cb01997faf/components/design-system/README.md#public-css-03)
+1. The platform contracts at the commit this plugin pins (`b81c5d040a6557428a63ae6d53cab734193f074f`):
+   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
+   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/authorization/v1.openapi.json)
+   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
+   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/identity/v1.md)
+   - [Plugin configuration](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/plugin-configuration/v1.openapi.yaml), [application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/ai/v1.md): only when you adopt them
+   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/components/design-system/README.md#public-css-03)
 2. This file.
 3. The code and tests in this repository.
 4. Everything else: blog posts, other plugins, your memory of other frameworks.
@@ -136,7 +136,7 @@ uid 999. It mounts the credential bundle read-only at `/run/fp/workload`:
 | `tls.crt`, `tls.key` | Server certificate for the HTTPS listener |
 | `gateway-ca.crt` | CA for client certificates (Gateway, controller), PostgreSQL and Authorization TLS |
 | `readiness.pk8` | Ed25519 key (PKCS#8 DER) for readiness proofs |
-| `application.json` | `{"database_url", "authorization_origin", "workload_identity"}` for this exact workload |
+| `application.json` | `{"databaseUrl", "authorizationOrigin", "workloadIdentity"}` for this exact workload |
 
 The workload must:
 - serve HTTPS on port 8080 and require a client certificate issued by `gateway-ca.crt`
@@ -150,9 +150,8 @@ The workload must:
   `application.json`.
 - write nothing to its filesystem. Use the database, or the platform storage API if you need objects.
 
-The `application.json` shape follows the first-party applications. One-click installation of third-party
-plugins ([PRD 0031](https://github.com/fuzzypeanut/fuzzypeanut/pull/64)) is in progress and may
-extend it. Change it only to match that contract.
+The deployment controller writes `application.json` when it enrolls the workload, with these members only;
+`tests/install.sh` proves the backend starts with the real file. Change the parsing only to match the controller.
 
 ## 6. Authorization model
 
@@ -236,9 +235,11 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
 | `tests/run.sh` | The full test suite |
 | `tests/service.py` | Service test cases against the running image |
 | `tests/fixtures/` | Test-only fixtures: certificates, Authorization stand-in, DB provisioning copy |
+| `tests/install.sh`, `tests/install-browser.mjs` | CI only: install the dry-run release on the pinned platform through the Shells |
 | `tools/package.py` | Package, sign, verify and generate keys |
+| `tools/release.sh`, `tools/release.py` | Release steps (image, referrers, package, signed source tree) and their dry run |
 | `tools/licenses.sh` | License inventory and policy |
-| `.github/workflows/` | CI (tests on AMD64 and ARM64, licenses), DCO, history, signed release |
+| `.github/workflows/` | CI (tests on AMD64 and ARM64, licenses), DCO, history, compatibility, signed release with its dry run and install |
 
 Exact commands (run from the repository root):
 
@@ -277,19 +278,27 @@ If Docker reports "all predefined address pools have been fully subnetted", reru
   cross-member isolation, invalid input, and persistence across a restart.
 - Before saying work is done, run `bash tests/run.sh` and report the result lines. CI runs the same suite
   on AMD64 and ARM64.
-- Not yet possible here: qualification against a released FuzzyPeanut platform (Registry admission, the
-  controller and a browser). That needs published platform releases and PRD 0031. Do not claim it.
+- Installation on the platform: the Release workflow's `install` job (`tests/install.sh`) installs the dry-run
+  release on the platform pinned in `compat/suite.json`, built from source with its own installer, through the
+  signed-source path in the Shells, and checks that the plugin serves. It needs a disposable CI host; never run it
+  on a workstation, and do not claim it passed unless that job did.
 
 ## 12. Packaging, signing and releasing
 
-- Releases are cut by pushing a `vX.Y.Z` tag (skill `release`). `.github/workflows/release.yml` builds
-  both architectures, joins them into one OCI index on GHCR, fills every digest, signs with the
-  `FP_PUBLISHER_KEY` secret, verifies, and attaches the package to a GitHub release.
-- Signing: Ed25519 over the RFC 8785 canonical JSON of the manifest without `integrity.signature`,
-  base64url without padding. `tools/package.py` implements this and refuses non-integer numbers and
-  non-ASCII keys, so the canonical form is exact.
-- The publisher private key never enters the repository, logs, artifacts or chat. Operators trust the
-  public key for the publisher namespace `{{ cookiecutter.publisher }}`.
+- Releases are cut by pushing a `vX.Y.Z` tag (skill `release`; README, "Releasing"). Every step is in
+  `tools/release.sh`, which `.github/workflows/release.yml` runs for real on a tag and as a dry run (test-only
+  keys, a throwaway registry, then `tests/install.sh`) on every pull request. Change the steps there, never
+  only in the workflow, so the dry run keeps proving the real path.
+- A release: both architectures built natively into one OCI index with SBOM and provenance, scanned by Trivy
+  (HIGH and CRITICAL fail), pushed to GHCR by digest with the notice bundle and Trivy report as referrers; the
+  manifest with every digest filled, signed with `FP_PUBLISHER_KEY`; the source tree (`index.json`, platform
+  contract sources v1, signed with `FP_INDEX_KEY`) listing this version after the published ones, served by
+  GitHub Pages.
+- Signing: Ed25519 over the RFC 8785 canonical JSON of the document without `integrity.signature`,
+  base64url without padding, for the manifest (`tools/package.py`) and the source index (`tools/release.py`).
+  Both refuse non-integer numbers and non-ASCII keys, so the canonical form is exact.
+- Private keys never enter the repository, logs, artifacts or chat. Operators trust the publisher public key
+  for the namespace `{{ cookiecutter.publisher }}` and add the source by its index key fingerprint.
 - GHCR packages start private. Make the image package public before operators install from it.
 
 ## 13. Licensing
