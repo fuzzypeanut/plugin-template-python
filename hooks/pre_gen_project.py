@@ -25,9 +25,13 @@ if not ID.fullmatch(answers["publisher"]):
 if answers["plugin_id"] != answers["publisher"] + "." + answers["plugin_slug"]:
     errors.append("plugin_id must be '<publisher>.<plugin_slug>': the Registry requires the plugin ID beneath "
                   "its publisher namespace.")
-# The longest owned identifier is the permission '<plugin_id>.use'; identifiers are limited to 128 characters.
-if not (ID.fullmatch(answers["plugin_id"]) and len(answers["plugin_id"]) + len(".use") <= 128):
-    errors.append("plugin_id must match the manifest ID pattern and leave room for '.use' within 128 characters.")
+# The longest owned identifier is the permission "<plugin_id>.use", or for a provider the capability
+# "<plugin_id>.greetings"; identifiers are limited to 128 characters.
+suffix = ".greetings" if "{{ cookiecutter.kind }}" == "provider" else ".use"
+if not (ID.fullmatch(answers["plugin_id"]) and len(answers["plugin_id"]) + len(suffix) <= 128):
+    errors.append("plugin_id must match the manifest ID pattern and leave room for '" + suffix + "' within 128 characters.")
+if "{{ cookiecutter.kind }}" not in ("application", "provider"):
+    errors.append("kind must be application or provider.")
 if not OWNER.fullmatch(answers["github_owner"]):
     errors.append("github_owner must be a GitHub user or organization name.")
 if errors:

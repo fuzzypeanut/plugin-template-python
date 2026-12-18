@@ -67,7 +67,8 @@ def runtime(installed: dict[str, str], problems: list[str]):
 def main():
     shipped = json.loads(Path(sys.argv[1]).read_text())
     installed = debs(Path(sys.argv[2]))
-    lock = json.loads((ROOT / "web/package-lock.json").read_text())
+    lock_file = ROOT / "web/package-lock.json"  # absent in a provider, which has no frontend
+    lock = json.loads(lock_file.read_text()) if lock_file.exists() else {"packages": {}}
     exceptions = {}
     for line in (ROOT / "tools/license-exceptions.txt").read_text().splitlines():
         if line.strip() and not line.startswith("#"):

@@ -11,6 +11,9 @@ real plugin must do:
   - an Authorization check on every request, failing closed
   - tenant-scoped PostgreSQL with forward-only migrations
   - a trimmed standalone CPython 3.14 on a distroless glibc image, for AMD64 and ARM64
+- **Provider option**: answer `kind=provider` to generate a capability provider instead: the same backend,
+  declared as a `shared-capability-service` that provides a versioned capability to other plugins, with no
+  frontend module. One template covers both.
 - **Frontend**: the Shell mount contract, a single digest-bound `main.js`, Public CSS styling and
   accessible markup.
 - **Packaging**: the manifest, OpenAPI contract, digest filling and Ed25519 signing (RFC 8785
@@ -20,7 +23,10 @@ real plugin must do:
   containers.
 - **CI**: the test suite on AMD64 and ARM64, a license policy and inventory check, DCO and public-history
   checks, and a tag-driven release that builds a multi-architecture OCI index and publishes a signed
-  package.
+  package. `tools/protect-main.sh` applies the matching branch protection to `main`.
+- **Compatibility harness**: a pinned suite manifest (`compat/suite.json`), `tests/compat.sh` against the
+  pinned platform on every pull request and against the latest platform weekly, and `tests/compat/` for a
+  regression test per compatibility bug.
 - **Agent guidance**: a detailed `AGENTS.md` (loaded by Claude Code through `CLAUDE.md`, and read by other
   coding agents) and skills for the common tasks: customizing the template, adding routes, permissions
   and migrations, frontend work, capabilities, admission review, releasing and platform updates.
@@ -49,6 +55,7 @@ If you already have cookiecutter installed, run `cookiecutter gh:fuzzypeanut/plu
 | `plugin_slug` | Lowercase key, e.g. `team-notes` (defaults from the name) |
 | `publisher` | Reverse-DNS namespace you control, e.g. `com.example` or `io.github.yourname` |
 | `plugin_id` | `<publisher>.<plugin_slug>`; keep the default |
+| `kind` | `application` (a plugin with a user interface) or `provider` (a capability provider: it serves a versioned capability to other plugins and has no frontend) |
 | `description` | One sentence shown to administrators |
 | `author` | Copyright holder |
 | `github_owner` | GitHub account that will host the repository and its GHCR image |
@@ -73,13 +80,18 @@ FuzzyPeanut is a development preview. Things to know before relying on this temp
 - **Installation:** installing third-party plugins into a running suite is still being built ([PRD 0031](https://github.com/fuzzypeanut/fuzzypeanut/pull/64)).
   Until it lands, you can build, test, sign and release a plugin, but there is no supported path to
   install it.
+- **Compatibility:** each generated project pins the platform it is qualified against in
+  `compat/suite.json`. `tests/compat.sh` checks the manifest against that platform's schema, installs and
+  tests the backend against its SDK and runs the project's compatibility regression tests (`tests/compat/`);
+  CI runs it on every pull request against the pinned platform and weekly against the latest one.
 - **Qualification:** there is no public platform release to qualify against yet, so the generated
   service test is the strongest check available.
 
 ## Develop the template
 
 See [AGENTS.md](AGENTS.md). `bash tools/check-template.sh OUT` renders projects with default and awkward
-answers. Then run `bash OUT/hello-world/tests/run.sh` to run the generated suite.
+answers and the provider option. Then run `bash OUT/hello-world/tests/run.sh` (application) or
+`bash OUT/provider/greeting-provider/tests/run.sh` (provider) to run a generated suite.
 
 ## License
 

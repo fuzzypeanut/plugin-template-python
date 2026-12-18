@@ -1,4 +1,5 @@
-# Template CI: render checks, then the generated project's full suite on AMD64 and ARM64.
+# Template CI: render checks, then each generated project's full suite (application and provider option)
+# on AMD64 and ARM64, the generated license inventory, and the generated compatibility harness.
 name: Template
 on:
   pull_request:
@@ -8,10 +9,12 @@ permissions:
   contents: read
 jobs:
   generated-project:
+    name: generated ${{ matrix.kind }} (${{ matrix.runner }})
     strategy:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        kind: [application, provider]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
@@ -20,12 +23,19 @@ jobs:
           persist-credentials: false
       - name: Render checks
         run: bash tools/check-template.sh "$RUNNER_TEMP/generated"
+      - name: Select the generated project
+        env:
+          KIND: ${{ matrix.kind }}
+        run: |
+          case "$KIND" in
+            application) echo "PROJECT=$RUNNER_TEMP/generated/hello-world" >>"$GITHUB_ENV" ;;
+            provider) echo "PROJECT=$RUNNER_TEMP/generated/provider/greeting-provider" >>"$GITHUB_ENV" ;;
+          esac
       - name: Generated project test suite
-        working-directory: ${{ runner.temp }}/generated/hello-world
-        run: bash tests/run.sh
+        run: bash "$PROJECT/tests/run.sh"
       - name: Generated project license policy
         if: matrix.runner == 'ubuntu-24.04'
-        working-directory: ${{ runner.temp }}/generated/hello-world
+        working-directory: ${{ env.PROJECT }}
         run: |
           git init -q && git add -A
           bash tools/licenses.sh
@@ -33,3 +43,6 @@ jobs:
             echo "::error::The template's THIRD_PARTY_LICENSES.md is stale. Regenerate it in a generated project and copy it back."
             exit 1
           }
+      - name: Generated project compatibility (pinned platform)
+        if: matrix.runner == 'ubuntu-24.04'
+        run: bash "$PROJECT/tests/compat.sh"

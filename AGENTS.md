@@ -5,8 +5,8 @@ This repository is a cookiecutter template. `{{cookiecutter.plugin_slug}}/` is t
 
 ## Rules for changing the template
 
-- **The generated project must pass its own suite.** After any change, run:
-  `bash tools/check-template.sh "$OUT" && bash "$OUT/hello-world/tests/run.sh"`. CI runs the same on
+- **Both generated variants must pass their own suites** (`kind=application` and `kind=provider`). After any change, run:
+  `bash tools/check-template.sh "$OUT" && bash "$OUT/hello-world/tests/run.sh" && bash "$OUT/provider/greeting-provider/tests/run.sh"`. CI runs the same on
   AMD64 and ARM64. Never claim a check passed that you did not run.
 - **Jinja awareness.** Cookiecutter renders every file not listed in `_copy_without_render`
   (`cookiecutter.json`). `{{`, `{%` and `{#` start Jinja syntax, so watch for shell `${#var}`, GitHub
@@ -33,7 +33,7 @@ This repository is a cookiecutter template. `{{cookiecutter.plugin_slug}}/` is t
 | --- | --- |
 | `cookiecutter.json` | Prompts, derived values and `_copy_without_render` |
 | `hooks/pre_gen_project.py` | Refuses identifiers the Registry would reject |
-| `hooks/post_gen_project.py` | Installs the chosen license, prints next steps |
+| `hooks/post_gen_project.py` | Installs the chosen license, removes the frontend for `kind=provider`, prints next steps |
 | `{{cookiecutter.plugin_slug}}/` | The generated plugin project |
 | `tools/check-template.sh` | Render checks (default, awkward and invalid answers) |
 | `.github/workflows/template.yml` | Render checks and the generated suite on both architectures |

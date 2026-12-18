@@ -2,7 +2,7 @@
 
 Run it in the pinned Python container (see tools/package.sh), never with host tools:
 
-  package  --image REPO@sha256:... --frontend web/dist/main.js --version X.Y.Z --key KEY --out DIR
+  package  --image REPO@sha256:... [--frontend web/dist/main.js] --version X.Y.Z --key KEY --out DIR
       Fill every digest in plugin.json from exact build outputs, set the version, sign the manifest
       and write DIR/manifest.json plus every referenced file (DIR/main.js, DIR/api.openapi.json).
   verify   --package DIR --public-key PUB
@@ -97,7 +97,9 @@ def package(args):
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    sources = {"/main.js": Path(args.frontend)}
+    if ("frontend" in manifest) != bool(args.frontend):
+        fail("pass --frontend exactly when plugin.json declares a frontend")
+    sources = {"/main.js": Path(args.frontend)} if args.frontend else {}
     for item in references(manifest):
         source = sources.get(item["path"], ROOT / item["path"].lstrip("/"))
         if not source.is_file():
@@ -162,7 +164,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     build = commands.add_parser("package")
     build.add_argument("--image", required=True)
-    build.add_argument("--frontend", required=True)
+    build.add_argument("--frontend", help="the built main.js; required when plugin.json declares a frontend")
     build.add_argument("--version", required=True)
     build.add_argument("--key", required=True)
     build.add_argument("--out", required=True)
