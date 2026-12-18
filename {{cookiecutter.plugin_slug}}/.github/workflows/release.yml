@@ -3,6 +3,7 @@
 # 2. Joins them into one OCI image index; the manifest binds the index digest, never a tag.
 # 3. Builds the frontend module, fills every digest, signs the manifest with FP_PUBLISHER_KEY,
 #    verifies the result, and publishes manifest.json and every referenced file as a GitHub release.
+#    A provider (no web.Dockerfile) has no frontend module.
 # Setup: create the key with tools/package.py keygen and store the private key as the FP_PUBLISHER_KEY
 # repository secret. Operators trust the printed public key for your publisher namespace.
 name: Release
@@ -61,6 +62,7 @@ jobs:
           persist-credentials: false
       - name: Build the frontend module
         run: |
+          if [ ! -f web.Dockerfile ]; then echo "A provider has no frontend module."; exit 0; fi
           docker build -t frontend -f web.Dockerfile .
           container=$(docker create frontend /none)
           docker cp "$container:/dist/main.js" main.js
@@ -68,7 +70,7 @@ jobs:
         with:
           name: frontend
           path: main.js
-          if-no-files-found: error
+          if-no-files-found: ignore
 
   package:
     needs: [image, frontend]
@@ -116,7 +118,8 @@ jobs:
               --entrypoint "$1" "$python" "${@:2}"
           }
           tool openssl pkey -in /keys/publisher.key -pubout -out /keys/publisher.pub
-          tool python -B tools/package.py package --image "$REFERENCE" --frontend artifacts/main.js \
+          frontend=$([ -f artifacts/main.js ] && echo "--frontend artifacts/main.js" || true)
+          tool python -B tools/package.py package --image "$REFERENCE" $frontend \
             --version "${TAG#v}" --key /keys/publisher.key --out release
           tool python -B tools/package.py verify --package release --public-key /keys/publisher.pub
           cp THIRD_PARTY_LICENSES.md LICENSE release/

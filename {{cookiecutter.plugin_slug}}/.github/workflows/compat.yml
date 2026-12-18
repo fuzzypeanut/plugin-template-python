@@ -1,0 +1,26 @@
+# Platform compatibility (compat/README.md). Pull requests and pushes qualify against the platform pinned
+# in compat/suite.json; a weekly run qualifies against the latest platform, so a platform change that
+# breaks this plugin fails here before anyone relies on it. "compat (pinned)" is a required check on main.
+name: Compatibility
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compat:
+    name: compat (${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'latest' || 'pinned' }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Compatibility checks
+        env:
+          MODE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'latest' || 'pinned' }}
+        run: bash tests/compat.sh "$MODE"

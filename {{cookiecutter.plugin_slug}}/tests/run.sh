@@ -38,12 +38,18 @@ echo "PASS pytest and ruff"
 
 step "Images"
 docker build -q -t "$api" -f Dockerfile . >/dev/null
-docker build -q -t "$web" -f web.Dockerfile . >/dev/null
-mkdir -p "$run/dist"
-container=$(docker create "$web" /none)
-docker cp "$container:/dist/main.js" "$run/dist/main.js" >/dev/null
-docker rm "$container" >/dev/null
-echo "PASS backend and frontend images built; frontend type-checked"
+frontend=()
+if [[ -f web.Dockerfile ]]; then
+    docker build -q -t "$web" -f web.Dockerfile . >/dev/null
+    mkdir -p "$run/dist"
+    container=$(docker create "$web" /none)
+    docker cp "$container:/dist/main.js" "$run/dist/main.js" >/dev/null
+    docker rm "$container" >/dev/null
+    frontend=(--frontend "$run/dist/main.js")
+    echo "PASS backend and frontend images built; frontend type-checked"
+else
+    echo "PASS backend image built (a provider has no frontend)"
+fi
 
 step "Service test fixtures"
 mkdir "$run/fixtures"
@@ -112,16 +118,18 @@ repository=$(docker run --rm --network none -v "$PWD:/src:ro" "$python" \
     python -c 'import json; print(json.load(open("/src/plugin.json"))["services"][0]["image"]["repository"])')
 # TEST ONLY: the local image ID stands in for the registry digest a release push produces.
 image_id=$(docker images --no-trunc -q "$api" | head -1)
-tool package --image "$repository@$image_id" --frontend "$run/dist/main.js" --version 0.1.0-test.1 \
+tool package --image "$repository@$image_id" "${frontend[@]}" --version 0.1.0-test.1 \
     --key "$keys/publisher.key" --out "$run/package"
 tool verify --package "$run/package" --public-key "$keys/publisher.pub"
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src:ro" -v "$run:$run:ro" "$python" sh -ec "
     pip install -q --disable-pip-version-check --no-deps --require-hashes --target /tmp/deps -r /src/tests/fixtures/requirements.lock
     PYTHONPATH=/tmp/deps python -B /src/tests/fixtures/validate-manifest.py /src/contracts/plugin-manifest.schema.json $run/package/manifest.json"
-printf '\n// tampered\n' >>"$run/package/main.js"
+# Tamper with one packaged file: the frontend module, or a provider's API contract.
+tampered=$([[ -f "$run/package/main.js" ]] && echo main.js || echo api.openapi.json)
+printf '\n' >>"$run/package/$tampered"
 if tool verify --package "$run/package" --public-key "$keys/publisher.pub" 2>/dev/null; then
-    echo "FAIL a tampered frontend asset verified"; exit 1
+    echo "FAIL a tampered $tampered verified"; exit 1
 fi
-echo "PASS a tampered frontend asset is rejected"
+echo "PASS a tampered $tampered is rejected"
 
 printf '\nAll tests passed.\n'

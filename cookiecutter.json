@@ -3,6 +3,10 @@
   "plugin_slug": "{{ cookiecutter.plugin_name | lower | replace(' ', '-') | replace('_', '-') }}",
   "publisher": "org.example",
   "plugin_id": "{{ cookiecutter.publisher }}.{{ cookiecutter.plugin_slug }}",
+  "kind": [
+    "application",
+    "provider"
+  ],
   "description": "A FuzzyPeanut plugin that stores a greeting for each member.",
   "author": "Your Name",
   "github_owner": "your-github-account",
@@ -18,6 +22,10 @@
     ".github/workflows/*",
     "tests/fixtures/*",
     "contracts/*.json",
-    ".claude/*"
+    ".claude/*",
+    "compat/*",
+    "tests/compat.sh",
+    "tests/compat/*",
+    "tools/protect-main.sh"
   ]
 }

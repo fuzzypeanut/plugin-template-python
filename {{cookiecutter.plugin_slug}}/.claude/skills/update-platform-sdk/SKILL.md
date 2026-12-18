@@ -12,6 +12,7 @@ Everything taken from the platform repository moves together, pinned to one comm
 | Item | Where |
 | --- | --- |
 | Python SDK | `backend/pyproject.toml` (`[tool.uv.sources]`, `rev = "<commit>"`) and `backend/uv.lock` |
+| Suite manifest | `compat/suite.json` (`platform.commit`, the same commit) |
 | Manifest schema | `contracts/plugin-manifest.schema.json`, recorded in `contracts/README.md` |
 | DB provisioning copy | `tests/fixtures/provision-db.sh` (from `components/deploy/helm/fuzzypeanut/provision-db.sh`) |
 | Mount contract mirror | `web/src/context.ts` (from `components/sdk-typescript/src/index.ts`, `MountContext`) |
@@ -26,9 +27,12 @@ Everything taken from the platform repository moves together, pinned to one comm
 3. Replace the vendored files with the upstream bytes at `NEW` (download the raw files; do not edit them),
    and update `contracts/README.md`, `tests/fixtures/provision-db.sh`'s header comment, and the commit in
    `AGENTS.md`.
-4. Reconcile `web/src/context.ts` with upstream `MountContext`.
+4. Reconcile `web/src/context.ts` with upstream `MountContext` (an application; a provider has no `web/`).
 5. Adapt code to any contract change. Update `plugin.json` `sdks` ranges if the SDK version moved.
-6. `bash tools/licenses.sh`, then `bash tests/run.sh`.
+6. Set `compat/suite.json` `platform.commit` to `NEW`.
+7. `bash tools/licenses.sh`, then `bash tests/run.sh` and `bash tests/compat.sh`. If the weekly latest-platform
+   run found the incompatibility that prompted this update, add its regression test under `tests/compat/`
+   first (see `compat/README.md`).
 
 ## Switching to published packages
 

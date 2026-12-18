@@ -6,6 +6,28 @@
   "publisher": "{{ cookiecutter.publisher }}",
   "version": "0.1.0",
   "license": "{{ cookiecutter.license }}",
+{%- if cookiecutter.kind == "provider" %}
+  "category": "shared-capability-service",
+  "platform": ">=1.0.0 <2.0.0",
+  "sdks": {
+    "python": ">=0.1.0 <0.2.0"
+  },
+  "dependencies": [],
+  "capabilities": {
+    "provided": [
+      {
+        "id": "{{ cookiecutter.plugin_id }}.greetings",
+        "version": "1.0.0",
+        "contract": {
+          "path": "/api.openapi.json",
+          "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "route": "api"
+      }
+    ],
+    "consumed": []
+  },
+{%- else %}
   "category": "application",
   "platform": ">=1.0.0 <2.0.0",
   "sdks": {
@@ -17,6 +39,7 @@
     "provided": [],
     "consumed": []
   },
+{%- endif %}
   "permissions": {
     "definitions": [
       {
@@ -56,6 +79,7 @@
       }
     }
   ],
+{%- if cookiecutter.kind != "provider" %}
   "frontend": {
     "entrypoint": "/main.js",
     "assets": [
@@ -63,6 +87,7 @@
     ],
     "mountApi": ">=1.0.0 <2.0.0"
   },
+{%- endif %}
   "registrations": {
     "routes": [
       {

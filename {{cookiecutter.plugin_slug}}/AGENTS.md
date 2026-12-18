@@ -13,17 +13,33 @@ Shell, Identity, Authorization, Registry and deployment controller live in
 [github.com/fuzzypeanut/fuzzypeanut](https://github.com/fuzzypeanut/fuzzypeanut). This repository contains
 only this plugin and never edits platform code.
 
-The plugin has four parts:
+The plugin has these parts:
 
 | Part | Where | What it is |
 | --- | --- | --- |
 | Backend workload | `backend/` | Python HTTPS service (Starlette, uvicorn, asyncpg) on a standalone CPython in a distroless glibc image. Owns its own PostgreSQL database. |
+{% if cookiecutter.kind != "provider" -%}
 | Frontend module | `web/` | One Svelte 5 + TypeScript ES module, `main.js`, that the Shell mounts into the workspace |
+{% endif -%}
 | Manifest | `plugin.json` | Declares identity, permissions, routes, services, frontend and upgrade policy. Digests and signature are filled at release. |
 | API contract | `api.openapi.json` | OpenAPI 3.1 for every route the plugin serves. Its digest is bound into the manifest. |
 
 It starts as a working example: each member keeps one greeting per organization. Replace the example with
 your feature, but keep its shape (authorize, scope, validate, test).
+{%- if cookiecutter.kind == "provider" %}
+
+This repository was generated with the **provider** option: it is a `shared-capability-service` that
+provides the versioned capability `{{ cookiecutter.plugin_id }}.greetings` (declared under
+`capabilities.provided` in `plugin.json`, served on route `api` and described by `api.openapi.json`) to
+other plugins, and it has no frontend module, so `web/` does not exist. Rename the capability with your
+feature, and treat its contract as public: change it only compatibly, or publish a new major version.
+{%- endif %}
+
+**Platform compatibility.** `compat/suite.json` pins the platform this plugin is qualified against; keep
+the SDK pin in `backend/pyproject.toml` and `backend/uv.lock` on the same commit. `bash tests/compat.sh`
+checks the pinned platform and runs on every pull request; a weekly CI run checks the latest platform.
+Every compatibility bug becomes a regression test under `tests/compat/`, here and in each other repository
+involved (`compat/README.md`).
 
 ## 2. Sources of truth
 
