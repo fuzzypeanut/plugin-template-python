@@ -1,0 +1,9 @@
+# Trivy exceptions for the backend image scan (tools/release.sh image), in Trivy's ignorefile format: one CVE per
+# line with an exp:YYYY-MM-DD expiry, after a comment giving the package, image, upstream status and why it is
+# accepted. Only an owner-approved finding that has no fix belongs here; keep this list empty if you can.
+# tools/release.sh refuses an entry without an expiry or past it, and the scan log lists every suppressed finding.
+
+# libc6 2.41-12+deb13u6 (glibc) in the runtime base image gcr.io/distroless/cc-debian13. Debian marks it no-dsa
+# (no security update planned) and no fixed version exists. It needs the CP1255 character set, which the backend
+# does not use. Accepted by the owner on 2026-12-18 until a fixed base image exists; review by the expiry.
+CVE-2026-146838 exp:2027-02-28

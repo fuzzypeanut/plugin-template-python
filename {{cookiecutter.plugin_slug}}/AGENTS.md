@@ -294,6 +294,10 @@ If Docker reports "all predefined address pools have been fully subnetted", reru
   manifest with every digest filled, signed with `FP_PUBLISHER_KEY`; the source tree (`index.json`, platform
   contract sources v1, signed with `FP_INDEX_KEY`) listing this version after the published ones, served by
   GitHub Pages.
+- Trivy exceptions: `tools/trivy-exceptions.txt` (Trivy ignorefile format) lists the owner-approved HIGH or
+  CRITICAL findings that have no fix, one CVE per line with an `exp:` date and a comment giving the package,
+  image, upstream status and reason. `tools/release.sh` refuses an entry without an expiry or past it, and the
+  scan log shows every suppressed finding. Never add an entry without owner approval.
 - Signing: Ed25519 over the RFC 8785 canonical JSON of the document without `integrity.signature`,
   base64url without padding, for the manifest (`tools/package.py`) and the source index (`tools/release.py`).
   Both refuse non-integer numbers and non-ASCII keys, so the canonical form is exact.
@@ -337,9 +341,9 @@ features nobody asked for. Simplicity never overrides security, correctness or d
 - **SDKs are not on PyPI or npm yet.** The Python SDK is pinned to a commit of the platform repository
   (`[tool.uv.sources]` in `backend/pyproject.toml`). The frontend mirrors the mount contract in `web/src/context.ts`. Switch to
   published packages when they exist (skill `update-platform-sdk`).
-- **Installing third-party plugins is in progress** (PRD 0031, sources and one-click install). Until it
-  lands, a released package cannot be installed into a FuzzyPeanut suite through a supported path. Build
-  and test anyway, and do not invent an install procedure.
+- **Third-party plugins install from sources** (PRD 0031). An operator adds this plugin's signed source by
+  its URL and index key fingerprint, then installs the plugin in the Administrative Shell (README,
+  "Installing"). The Release workflow's `install` job proves that path on the pinned platform.
 - **No public platform release exists yet** to qualify against. The service test is the strongest check
   available.
 

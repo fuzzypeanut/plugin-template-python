@@ -6,8 +6,8 @@
 #
 #   image ARCH OUT
 #       Build the backend image for linux/ARCH as an OCI archive with BuildKit SBOM and provenance, its license
-#       notice bundle and a Trivy report (fails on HIGH or CRITICAL): OUT/ARCH.oci.tar, .notices.tar,
-#       .vulnerabilities.json. Run once per architecture, natively.
+#       notice bundle and a Trivy report (fails on HIGH or CRITICAL, except tools/trivy-exceptions.txt):
+#       OUT/ARCH.oci.tar, .notices.tar, .vulnerabilities.json. Run once per architecture, natively.
 #   stage ARTIFACTS VERSION SERIAL OUT
 #       From both architectures' outputs in ARTIFACTS: merge one image index tagged VERSION, push it by digest with
 #       its referrers, build the frontend, sign the package (tools/package.py), verify it, and write the signed
@@ -63,8 +63,20 @@ oras() {
 }
 plain() { [[ "${FP_PLAIN_HTTP:-0}" != 1 ]] || printf '%s\n' "$1"; }
 
+# Every Trivy exception needs an exp: date that has not passed (Trivy stops ignoring it on that date).
+exceptions() {
+    local line expiry
+    while read -r line; do
+        [[ -n "$line" && "$line" != \#* ]] || continue
+        expiry=$(grep -oE 'exp:[0-9]{4}-[0-9]{2}-[0-9]{2}' <<<"$line") ||
+            fail "tools/trivy-exceptions.txt: no exp: date in '$line'"
+        [[ "${expiry#exp:}" > "$(date -u +%F)" ]] || fail "tools/trivy-exceptions.txt: '$line' has expired"
+    done <tools/trivy-exceptions.txt
+}
+
 image() {
     [[ $# == 2 && ( "$1" == amd64 || "$1" == arm64 ) ]] || fail 'Usage: release.sh image amd64|arm64 OUT'
+    exceptions
     local arch=$1 out builder revision layout
     mkdir -p "$2"
     out=$(realpath "$2")
@@ -84,14 +96,20 @@ image() {
         --label "org.opencontainers.image.licenses=$(field plugin.json license)" \
         ${GITHUB_REPOSITORY:+--label "org.opencontainers.image.source=${GITHUB_SERVER_URL:-https://github.com}/$GITHUB_REPOSITORY"} \
         --output "type=oci,dest=$out/$arch.oci.tar,rewrite-timestamp=true" -f Dockerfile .
-    say "Scanning linux/$arch (HIGH and CRITICAL fail the release)"
+    say "Scanning linux/$arch (HIGH and CRITICAL fail the release, except tools/trivy-exceptions.txt)"
     layout=$(mktemp -d)
     tar -xf "$out/$arch.oci.tar" -C "$layout"
     chmod -R a+rX "$layout"
-    docker run --rm --cap-drop ALL --security-opt no-new-privileges -v "$layout:/image:ro" "$trivy_image" \
+    local status=0
+    docker run --rm --cap-drop ALL --security-opt no-new-privileges -v "$layout:/image:ro" \
+        -v "$repo/tools/trivy-exceptions.txt:/trivy-exceptions.txt:ro" "$trivy_image" \
         image --no-progress --input /image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json \
-        >"$out/$arch.vulnerabilities.json" || { rm -rf "$layout"; fail "Trivy found HIGH or CRITICAL vulnerabilities in linux/$arch"; }
+        --ignorefile /trivy-exceptions.txt --show-suppressed >"$out/$arch.vulnerabilities.json" || status=$?
     rm -rf "$layout"
+    # The findings, suppressed ones included, readable in the log.
+    docker run --rm --cap-drop ALL --security-opt no-new-privileges --network none -v "$out:/out:ro" "$trivy_image" \
+        convert --scanners vuln --format table --show-suppressed "/out/$arch.vulnerabilities.json" || ((status))
+    ((status == 0)) || fail "Trivy found HIGH or CRITICAL vulnerabilities in linux/$arch"
     say "Built $out/$arch.oci.tar"
 }
 

@@ -49,6 +49,9 @@ published to GHCR by digest for AMD64 and ARM64, with an SBOM and provenance att
 and Trivy report attached as referrers. The source tree is served by this repository's GitHub Pages. All steps
 are in `tools/release.sh`; on every pull request the Release workflow runs them as a dry run with test-only
 keys and a throwaway registry, then installs the result on the pinned platform (`tests/install.sh`).
+The scan fails on any HIGH or CRITICAL finding except the owner-approved, expiring entries in
+`tools/trivy-exceptions.txt`; the release refuses an entry without an `exp:` date or past it, and the log lists
+every suppressed finding.
 
 Once:
 
