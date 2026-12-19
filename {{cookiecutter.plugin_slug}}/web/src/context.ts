@@ -13,6 +13,14 @@ export interface MountContext {
   subscribeOptionalCapabilities?: (listener: (bindings: Readonly<Record<string, string>>) => void) => () => void
   /** Navigate within this application. */
   navigate?: (relativePath: string) => boolean
+  /**
+   * Contextual actions 1.0.0: the Shell renders the actions other applications contribute to one of this
+   * application's own extension points into `element`. `values` is called at the moment of a click. Returns the
+   * function that removes the menu. Absent when the Shell offers no contextual actions.
+   */
+  actions?: {mount(element: HTMLElement, options: {point: string; values: () => Readonly<Record<string, string>>}): () => void}
+  /** A one-shot contextual action this application contributed and the member chose. The values are untrusted input. */
+  action?: Readonly<{handler: string; values: Readonly<Record<string, string>>}>
   /** Aborted when the module is unmounted. Attach all work to it. */
   signal: AbortSignal
   /** Same-origin JSON request to this plugin's own API, relative to `route`. Throws {status, code} on failure. */

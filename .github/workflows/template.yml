@@ -1,5 +1,7 @@
-# Template CI: render checks, then each generated project's full suite (application and provider option)
-# on AMD64 and ARM64, the generated license inventory, and the generated compatibility harness.
+# Template CI: render checks, then each generated project's full suite (application and provider option) on AMD64 and
+# ARM64, the generated license inventory and compatibility harness, and the generated release path: both
+# architectures' images, the release dry run with test-only keys and a throwaway registry, and the installation of
+# the result on the pinned platform through its signed-source path (tests/install.sh), on AMD64 and ARM64.
 name: Template
 on:
   pull_request:
@@ -7,6 +9,9 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: template-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   generated-project:
     name: generated ${{ matrix.kind }} (${{ matrix.runner }})
@@ -16,7 +21,9 @@ jobs:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
         kind: [application, provider]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 75
+    env:
+      ARCH: ${{ matrix.runner == 'ubuntu-24.04-arm' && 'arm64' || 'amd64' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -26,18 +33,13 @@ jobs:
       - name: Select the generated project
         env:
           KIND: ${{ matrix.kind }}
-        run: |
-          case "$KIND" in
-            application) echo "PROJECT=$RUNNER_TEMP/generated/hello-world" >>"$GITHUB_ENV" ;;
-            provider) echo "PROJECT=$RUNNER_TEMP/generated/provider/greeting-provider" >>"$GITHUB_ENV" ;;
-          esac
+        run: bash tools/generated.sh "$KIND" "$RUNNER_TEMP/generated" >>"$GITHUB_ENV"
       - name: Generated project test suite
         run: bash "$PROJECT/tests/run.sh"
       - name: Generated project license policy
         if: matrix.runner == 'ubuntu-24.04'
         working-directory: ${{ env.PROJECT }}
         run: |
-          git init -q && git add -A
           bash tools/licenses.sh
           git diff --exit-code THIRD_PARTY_LICENSES.md || {
             echo "::error::The template's THIRD_PARTY_LICENSES.md is stale. Regenerate it in a generated project and copy it back."
@@ -46,3 +48,97 @@ jobs:
       - name: Generated project compatibility (pinned platform)
         if: matrix.runner == 'ubuntu-24.04'
         run: bash "$PROJECT/tests/compat.sh"
+      - name: Generated project release image
+        run: bash "$PROJECT/tools/release.sh" image "$ARCH" "$RUNNER_TEMP/image"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: image-${{ matrix.kind }}-${{ env.ARCH }}
+          path: ${{ runner.temp }}/image
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  release-dry-run:
+    name: release dry run (${{ matrix.kind }})
+    needs: generated-project
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [application, provider]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Render the generated project
+        env:
+          KIND: ${{ matrix.kind }}
+        run: |
+          bash tools/check-template.sh "$RUNNER_TEMP/generated" >/dev/null
+          bash tools/generated.sh "$KIND" "$RUNNER_TEMP/generated" >>"$GITHUB_ENV"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: image-${{ matrix.kind }}-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/image
+      - name: Release twice with test-only keys to a throwaway registry
+        run: bash "$PROJECT/tools/release.sh" dry-run "$RUNNER_TEMP/image" "$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-${{ matrix.kind }}
+          path: |
+            ${{ runner.temp }}/release/site
+            ${{ runner.temp }}/release/install.json
+          if-no-files-found: error
+          retention-days: 3
+
+  install:
+    name: install ${{ matrix.kind }} (${{ matrix.runner }})
+    needs: release-dry-run
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        kind: [application, provider]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Render the generated project
+        env:
+          KIND: ${{ matrix.kind }}
+        run: |
+          bash tools/check-template.sh "$RUNNER_TEMP/generated" >/dev/null
+          bash tools/generated.sh "$KIND" "$RUNNER_TEMP/generated" >>"$GITHUB_ENV"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-${{ matrix.kind }}
+          path: ${{ runner.temp }}/release
+      # BuildKit's gha cache reads the Actions runtime token and cache URL from the environment, which only
+      # JavaScript actions receive. The platform images are then rebuilt only when the pinned platform changes.
+      - name: Expose the Actions cache to BuildKit
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea
+        with:
+          script: |
+            for (const [name, value] of Object.entries(process.env)) {
+              if (!name.startsWith('ACTIONS_')) continue;
+              if (name === 'ACTIONS_RUNTIME_TOKEN') core.setSecret(value);
+              core.exportVariable(name, value);
+            }
+      - name: Install the platform, then the generated plugin from its signed source
+        env:
+          FP_BUILD_CACHE: type=gha
+          FP_EVIDENCE: ${{ runner.temp }}/evidence
+        run: |
+          # Reclaim only the unused Android SDK and .NET on this disposable runner.
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+          bash "$PROJECT/tests/install.sh" "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: install-evidence-${{ matrix.kind }}-${{ matrix.runner }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 14

@@ -76,8 +76,9 @@ for test in tests/compat/*.sh; do
 done
 echo "PASS $count compatibility regression tests"
 
-# Registry admission, controller reconcile and the browser smoke test need an installed, released platform.
+# Installing the plugin on the pinned platform (Registry admission, provisioning, the controller and a browser) is the
+# Release workflow's install job (tests/install.sh), which needs a disposable CI host.
 echo
-echo "NOT RUN installed-platform qualification (Registry admission, controller reconcile, browser smoke):"
-echo "        the platform has published no release to install yet (PRD 0040, PRD 0052 R-4)."
+echo "NOT RUN here: installation on the platform (Registry admission, provisioning, controller, browser) runs in the"
+echo "        Release workflow's install job (tests/install.sh), against the pinned platform only."
 printf '\nCompatibility checks passed against platform %s (%s).\n' "$commit" "$mode"

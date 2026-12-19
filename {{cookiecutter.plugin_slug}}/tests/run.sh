@@ -65,7 +65,7 @@ for _ in $(seq 60); do
     sleep 1
 done
 docker exec -e PGUSER=postgres "$project-postgres" \
-    sh /tests/provision-db.sh plugin /fixtures/migration-password /fixtures/runtime-password >/dev/null
+    sh /tests/provision-db.sh plugin /fixtures/migration-password /fixtures/runtime-password application >/dev/null
 echo "PASS PostgreSQL provisioned with separate migration and runtime roles, as the platform does"
 docker run -d --name "$project-authorization" --network "$project" --network-alias authorization --user 999:999 \
     -e FIXTURE_PLUGIN_ID="$plugin_id" -v "$run/fixtures:/fixtures:ro" -v "$PWD/tests/fixtures:/tests:ro" \
@@ -98,7 +98,7 @@ docker restart "$project-plugin" >/dev/null
 service persisted
 runtime_sql() {
     docker exec -e PGPASSWORD="$(docker exec "$project-postgres" cat /fixtures/runtime-password)" "$project-postgres" \
-        psql -X -q -v ON_ERROR_STOP=1 "host=127.0.0.1 user=fp_plugin_runtime dbname=fp_plugin sslmode=require" -c "$1" >/dev/null 2>&1
+        psql -X -q -v ON_ERROR_STOP=1 "host=127.0.0.1 user=fp_plugin_r dbname=fp_plugin sslmode=require" -c "$1" >/dev/null 2>&1
 }
 runtime_sql "SELECT count(*) FROM greeting"
 for statement in "CREATE TABLE intruder (id int)" "DROP TABLE greeting"; do

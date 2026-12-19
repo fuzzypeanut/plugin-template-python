@@ -1,39 +1,42 @@
 ---
 name: release
-description: Cut a signed release of the plugin by tagging a version, including first-time publisher key setup, version rules, release notes and post-release checks. Use when the user asks to release, publish, tag or ship a version.
+description: Cut a signed release of the plugin by tagging a version, including first-time key and Pages setup, version rules, release notes and post-release checks. Use when the user asks to release, publish, tag or ship a version.
 ---
 
 # Release
 
-Releases are built and signed by `.github/workflows/release.yml` on GitHub-hosted runners, never on a
-laptop. Pushing a tag publishes to GHCR and creates a public GitHub release, so confirm with the user before
-pushing the tag.
+Releases are built and signed by `.github/workflows/release.yml` on GitHub-hosted runners, never on a laptop.
+Every step is in `tools/release.sh`; pull requests run the same steps as a dry run and install the result on the
+pinned platform. Pushing a tag publishes the image to GHCR, the source tree to GitHub Pages and a public GitHub
+release, so confirm with the user before pushing the tag.
 
-## First time only: publisher key
+## First time only
 
-1. `bash tools/package.sh keygen --key publisher.key --public-key publisher.pub`. Both files are
-   git-ignored; never commit either.
-2. Store the contents of `publisher.key` as the repository secret `FP_PUBLISHER_KEY`
-   (`gh secret set FP_PUBLISHER_KEY < publisher.key`), then delete `publisher.key` securely or move it to
-   offline storage the user controls. Never paste it into chat, issues or logs.
-3. Give operators the printed raw public key and the publisher namespace from `plugin.json`.
+1. Two keys, both git-ignored; never commit either:
+   `bash tools/package.sh keygen --key publisher.key --public-key publisher.pub` (signs packages) and
+   `bash tools/package.sh keygen --key index.key --public-key index.pub` (signs the source index).
+2. Store them as the repository secrets `FP_PUBLISHER_KEY` and `FP_INDEX_KEY`
+   (`gh secret set FP_PUBLISHER_KEY < publisher.key`), then move the private keys to offline storage the user
+   controls. Never paste them into chat, issues or logs.
+3. Repository settings: Pages deploys from GitHub Actions (or set the variable `FP_SOURCE_URL` to another HTTPS
+   address that will serve the workflow's Pages artifact).
 
 ## Each release
 
-1. Choose the version (SemVer 2.0.0): patch for fixes, minor for compatible features, major for breaking
-   API or capability changes. Pre-releases: `0.2.0-rc.1`. A version can never be reused.
+1. Choose the version (SemVer 2.0.0): patch for fixes, minor for compatible features, major for breaking API or
+   capability changes. Pre-releases: `0.2.0-rc.1`. A version can never be reused; the release refuses it.
 2. Run skill `admission-review`.
 3. Check `plugin.json` `upgrade.from` covers the versions users may have installed.
-4. Make sure `main` is green in CI, then tag the exact commit:
+4. Make sure `main` is green, including the Release workflow's `install` jobs, then tag the exact commit:
    `git tag -s vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z` (after the user confirms).
-5. Watch the Release workflow (`gh run watch`). It builds AMD64 and ARM64 images natively, joins them into
-   one OCI index, fills digests from the exact outputs, signs, verifies, and attaches `manifest.json`,
-   `main.js`, `api.openapi.json`, `LICENSE` and `THIRD_PARTY_LICENSES.md` to the GitHub release.
-6. First release only: make the GHCR package public (GitHub → Packages → the image → settings).
-7. Edit the release notes: new permissions (operators must re-approve), migrations, upgrade strategy, known
-   issues.
+5. Watch the Release workflow (`gh run watch`). It publishes the image with its referrers, signs the package and
+   the source (earlier versions stay listed), deploys Pages and creates the GitHub release with the operator
+   values (`operator.json`) in its notes.
+6. First release only: make the GHCR package public (GitHub → Packages → the image → settings) and set the
+   repository variable `FP_RELEASE_ENABLED` to `true`, so the weekly run re-signs the index before it expires.
+7. Edit the release notes: new permissions (operators must re-approve), migrations, upgrade strategy, known issues.
 
 ## If the release workflow fails
 
-Fix the cause on `main`, then release a new version. Do not move or reuse a tag that has published
-artifacts. Delete a tag only if nothing was published from it.
+Fix the cause on `main`, then release a new version. Do not move or reuse a tag that has published artifacts.
+Delete a tag only if nothing was published from it. Key rotation: README, "Rotating keys".

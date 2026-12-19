@@ -6,6 +6,7 @@ dist/
 *.pk8
 .env
 publisher.pub
+index.pub
 .venv/
 __pycache__/
 .pytest_cache/

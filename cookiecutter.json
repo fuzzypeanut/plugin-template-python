@@ -26,6 +26,10 @@
     "compat/*",
     "tests/compat.sh",
     "tests/compat/*",
-    "tools/protect-main.sh"
+    "tools/protect-main.sh",
+    "tools/release.sh",
+    "tools/release.py",
+    "tests/install.sh",
+    "tests/install-browser.mjs"
   ]
 }

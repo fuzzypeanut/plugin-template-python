@@ -22,8 +22,12 @@ real plugin must do:
   the platform's role model, then packaging, signature and tamper checks. Everything runs in pinned
   containers.
 - **CI**: the test suite on AMD64 and ARM64, a license policy and inventory check, DCO and public-history
-  checks, and a tag-driven release that builds a multi-architecture OCI index and publishes a signed
-  package. `tools/protect-main.sh` applies the matching branch protection to `main`.
+  checks. `tools/protect-main.sh` applies the matching branch protection to `main`.
+- **Release**: a tag publishes the image to GHCR by digest for AMD64 and ARM64 (SBOM and provenance, with
+  license notices and a Trivy report as referrers), a signed package, and a signed source index on GitHub Pages
+  that FuzzyPeanut installations add as a source (`tools/release.sh`). Every pull request runs the same steps as
+  a dry run with test-only keys and a throwaway registry, then installs the result on the pinned platform with
+  the platform's own installer and checks in the Shells that the plugin serves (`tests/install.sh`).
 - **Compatibility harness**: a pinned suite manifest (`compat/suite.json`), `tests/compat.sh` against the
   pinned platform on every pull request and against the latest platform weekly, and `tests/compat/` for a
   regression test per compatibility bug.
@@ -77,15 +81,16 @@ FuzzyPeanut is a development preview. Things to know before relying on this temp
 
 - **SDKs:** the platform SDKs are not on PyPI or npm yet. The template pins the Python SDK to a commit
   of the platform repository.
-- **Installation:** installing third-party plugins into a running suite is still being built ([PRD 0031](https://github.com/fuzzypeanut/fuzzypeanut/pull/64)).
-  Until it lands, you can build, test, sign and release a plugin, but there is no supported path to
-  install it.
+- **Installation:** a generated project releases into a signed source that operators add in the
+  Administrative Shell ([PRD 0031](https://github.com/fuzzypeanut/fuzzypeanut/blob/main/prds/Done/0031-installation-from-sources.md)).
+  Every pull request installs a dry-run release on the pinned platform through that path, on AMD64 and ARM64.
 - **Compatibility:** each generated project pins the platform it is qualified against in
   `compat/suite.json`. `tests/compat.sh` checks the manifest against that platform's schema, installs and
   tests the backend against its SDK and runs the project's compatibility regression tests (`tests/compat/`);
-  CI runs it on every pull request against the pinned platform and weekly against the latest one.
-- **Qualification:** there is no public platform release to qualify against yet, so the generated
-  service test is the strongest check available.
+  CI runs it on every pull request against the pinned platform and weekly against the latest one. This
+  repository's own weekly run (`compat-latest.yml`) does the same for both kinds.
+- **Qualification:** the platform publishes no release yet, so the install check builds the pinned platform
+  from source with its own installer. Nothing is pushed to any registry from CI.
 
 ## Develop the template
 

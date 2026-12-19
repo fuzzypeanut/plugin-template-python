@@ -9,6 +9,11 @@
 
 ## Branch protection for `main`
 
-Require pull requests, require the `CI`, `DCO`, `History` and pinned `Compatibility` checks to pass, block
-force-pushes and deletions, and do not allow bypassing. An administrator applies exactly that with
-`bash tools/protect-main.sh OWNER/REPO` (GitHub CLI).
+Require pull requests, require the `CI`, `DCO`, `History`, pinned `Compatibility` and `Release` (dry run and
+install) checks to pass, block force-pushes and deletions, and do not allow bypassing. An administrator
+applies exactly that with `bash tools/protect-main.sh OWNER/REPO` (GitHub CLI).
+
+## Releases
+
+Maintainers release by tagging (README, "Releasing"; skill `release`). Change release steps in
+`tools/release.sh`, which the pull request dry run and install also run, never only in the workflow.

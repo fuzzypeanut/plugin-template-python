@@ -9,7 +9,8 @@ gh api -X PUT "repos/$repository/branches/main/protection" --input - <<'JSON'
 {
   "required_status_checks": {
     "strict": true,
-    "contexts": ["test (ubuntu-24.04)", "test (ubuntu-24.04-arm)", "licenses", "sign-off", "public-history", "compat (pinned)"]
+    "contexts": ["test (ubuntu-24.04)", "test (ubuntu-24.04-arm)", "licenses", "sign-off", "public-history", "compat (pinned)",
+                 "dry-run", "install (ubuntu-24.04)", "install (ubuntu-24.04-arm)"]
   },
   "enforce_admins": true,
   "required_pull_request_reviews": {"required_approving_review_count": 0},
