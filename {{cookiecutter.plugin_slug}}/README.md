@@ -27,6 +27,14 @@ Read [AGENTS.md](AGENTS.md) before changing code. It covers the platform contrac
 repository layout. Coding agents load it automatically (Claude Code through [CLAUDE.md](CLAUDE.md)), and
 task guides live in [.claude/skills](.claude/skills).
 
+## Settings example
+
+Run `bash tests/compat.sh` to try [the settings example](backend/examples/settings.py) with the
+platform SDK. It merges topics, applies a locked greeting and constrains a saved page size.
+Remove the organization limit to see the original choice take effect again. The example
+also checks a proposed write. Your service must authorize the request and load the right
+member and organization before combining settings.
+
 ## Platform compatibility
 
 CI qualifies every change against the platform pinned in [compat/suite.json](compat/suite.json), and a
