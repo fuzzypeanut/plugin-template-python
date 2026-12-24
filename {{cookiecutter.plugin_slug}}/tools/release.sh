@@ -9,13 +9,13 @@
 #       notice bundle and a Trivy report (fails on HIGH or CRITICAL, except tools/trivy-exceptions.txt):
 #       OUT/ARCH.oci.tar, .notices.tar, .vulnerabilities.json. Run once per architecture, natively.
 #   stage ARTIFACTS VERSION SERIAL OUT
-#       From both architectures' outputs in ARTIFACTS: merge one image index tagged VERSION, push it by digest with
+#       From the selected architectures' outputs in ARTIFACTS: merge one image index tagged VERSION, push it by digest with
 #       its referrers, build the frontend, sign the package (tools/package.py), verify it, and write the signed
 #       source tree OUT/site (tools/release.py source) and the package files OUT/package.
 #   resign PREVIOUS SERIAL OUT
 #       Re-sign the source tree in PREVIOUS with a new serial and expiry; OUT/site is the new tree.
 #   mirror OUT
-#       Copy the pushed image (both architectures) from the registry into OUT/site, making it a complete offline
+#       Copy the pushed image (all included architectures) from the registry into OUT/site, making it a complete offline
 #       copy that a local directory source serves without registry access.
 #   dry-run ARTIFACTS N OUT
 #       CI only: stage releases VERSION-dev.N and VERSION-dev.N+1 with test-only keys made here and a throwaway local
@@ -153,9 +153,20 @@ print(json.dumps({"pluginId": manifest["id"], "name": manifest["name"], "version
         "$out/package" "$keys/publisher.key" "$keys/index.key"
 }
 
+# A missing artifact never changes which native platforms are required.
+scope=()
+case "${FP_RELEASE_ARCHITECTURES-amd64,arm64}" in
+    amd64,arm64) architectures=(amd64 arm64) ;;
+    amd64) architectures=(amd64); scope=(--amd64-only) ;;
+    *) fail 'FP_RELEASE_ARCHITECTURES must be amd64 or amd64,arm64.' ;;
+esac
+
 stage() {
     [[ $# == 4 && "$3" =~ ^[1-9][0-9]*$ ]] || fail 'Usage: release.sh stage ARTIFACTS VERSION SERIAL OUT'
     local artifacts version=$2 serial=$3 repository push digest arch frontend=() previous=() hosts=() host
+    if (( ${#architectures[@]} == 1 )) && [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-(dev|ci)\.[0-9]+(\.ci\.[0-9]+)?$ ]]; then
+        fail 'Single-architecture staging is limited to development and CI versions.'
+    fi
     artifacts=$(realpath "$1")
     mkdir -p "$4"
     out=$(realpath "$4")
@@ -164,14 +175,16 @@ stage() {
     keys publisher.key index.key
     repository=$(field plugin.json services 0 image repository)
     push=${FP_PUSH_REPOSITORY:-$repository}
-    for arch in amd64 arm64; do
+    local -a archives=()
+    for arch in "${architectures[@]}"; do
+        archives+=("$artifacts/$arch.oci.tar")
         for file in oci.tar notices.tar vulnerabilities.json; do
             [[ -s "$artifacts/$arch.$file" ]] || fail "Missing $arch.$file in $artifacts"
         done
     done
 
-    say "Merging both architectures into one image index ($version)"
-    digest=$(py tools/release.py merge "$artifacts/amd64.oci.tar" "$artifacts/arm64.oci.tar" "$out/layout" "$version")
+    say "Building the image index for ${architectures[*]} ($version)"
+    digest=$(py tools/release.py "${scope[@]}" merge "${archives[@]}" "$out/layout" "$version")
     printf '%s %s\n' "$push" "$digest" >"$out/image.txt"
     say "Pushing $push:$version ($digest) with its notice and Trivy referrers"
     if absent "$push:$version" "$digest"; then
@@ -191,10 +204,10 @@ stage() {
         # shellcheck disable=SC2046
         (cd "$artifacts" && oras attach $(plain --plain-http) --artifact-type "$type" \
             --annotation "org.fuzzypeanut.platform=linux/$arch" "$push@$digest" "$file" >/dev/null)
-    done < <(py tools/release.py referrers --missing "$out/referrers.json")
+    done < <(py tools/release.py "${scope[@]}" referrers --missing "$out/referrers.json")
     # shellcheck disable=SC2046
     oras discover $(plain --plain-http) --format json "$push@$digest" >"$out/referrers.json"
-    py tools/release.py referrers "$out/referrers.json"
+    py tools/release.py "${scope[@]}" referrers "$out/referrers.json"
 
     if [[ -f web.Dockerfile ]]; then
         say 'Building the frontend module'
@@ -222,7 +235,7 @@ stage() {
         previous=(--previous "$before")
     fi
     for host in ${FP_SOURCE_HOSTS:-}; do hosts+=(--host "$host"); done
-    py tools/release.py source --site "$out/site" --package "$out/package" --layout "$out/layout" --serial "$serial" \
+    py tools/release.py "${scope[@]}" source --site "$out/site" --package "$out/package" --layout "$out/layout" --serial "$serial" \
         --index-key "$keys/index.key" --days "${FP_SOURCE_DAYS:-30}" --name "$(basename "$repository")" \
         "${previous[@]}" "${hosts[@]}"
     operator_values >"$out/operator.json"
