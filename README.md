@@ -1,5 +1,11 @@
 # FuzzyPeanut plugin template: Python
 
+[The temporary pre-1.0 pause](https://github.com/fuzzypeanut/fuzzypeanut/issues/246) limits this repository's
+native CI to Linux AMD64. It still tests both the application and the provider. Generated projects keep
+their own dual-architecture defaults. After stable 1.0, restore both native runners here and remove the
+workflow's `FP_RELEASE_ARCHITECTURES` override before qualifying ARM64 again.
+Single-architecture staging accepts only development and CI versions. Stable releases still require both archives.
+
 A [cookiecutter](https://cookiecutter.readthedocs.io/) template for a [FuzzyPeanut](https://github.com/fuzzypeanut/fuzzypeanut)
 plugin with a **Python backend** and a **Svelte 5 + TypeScript frontend module**. The generated project is a
 working "hello world": each member keeps a greeting, stored per organization. It already does what every
