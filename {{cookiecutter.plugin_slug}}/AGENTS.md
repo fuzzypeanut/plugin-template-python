@@ -45,13 +45,13 @@ involved (`compat/README.md`).
 
 When documents disagree, this order wins:
 
-1. The platform contracts at the commit this plugin pins (`b81c5d040a6557428a63ae6d53cab734193f074f`):
-   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
-   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/authorization/v1.openapi.json)
-   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
-   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/identity/v1.md)
-   - [Plugin configuration](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/plugin-configuration/v1.openapi.yaml), [application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/ai/v1.md): only when you adopt them
-   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/components/design-system/README.md#public-css-03)
+1. The platform contracts at the commit this plugin pins (`f28923a0083cf528bb9fb7f0ce9af53227fb0b34`):
+   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
+   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/authorization/v1.openapi.json)
+   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
+   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/identity/v1.md)
+   - [Plugin configuration](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/plugin-configuration/v1.openapi.yaml), [application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/ai/v1.md): only when you adopt them
+   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/components/design-system/README.md#public-css-03)
 2. This file.
 3. The code and tests in this repository.
 4. Everything else: blog posts, other plugins, your memory of other frameworks.
