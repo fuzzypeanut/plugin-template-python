@@ -45,13 +45,14 @@ involved (`compat/README.md`).
 
 When documents disagree, this order wins:
 
-1. The platform contracts at the commit this plugin pins (`b81c5d040a6557428a63ae6d53cab734193f074f`):
-   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
-   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/authorization/v1.openapi.json)
-   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
-   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/identity/v1.md)
-   - [Plugin configuration](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/plugin-configuration/v1.openapi.yaml), [application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/contracts/ai/v1.md): only when you adopt them
-   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/b81c5d040a6557428a63ae6d53cab734193f074f/components/design-system/README.md#public-css-03)
+1. The platform contracts at the commit this plugin pins (`f28923a0083cf528bb9fb7f0ce9af53227fb0b34`):
+   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
+   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/authorization/v1.openapi.json)
+   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
+   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/identity/v1.md)
+   - [Plugin configuration](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/plugin-configuration/v1.openapi.yaml), [application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/ai/v1.md): only when you adopt them
+   - [Settings v1](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/settings/README.md): server, organization and personal settings, when you add any
+   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/components/design-system/README.md#public-css-03)
 2. This file.
 3. The code and tests in this repository.
 4. Everything else: blog posts, other plugins, your memory of other frameworks.
@@ -193,6 +194,9 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
   wildcards, `||` or carets. A published version can never be replaced: bump the version.
 - `upgrade.from` is the range of installed versions this version can upgrade from. Use
   `strategy: "maintenance"` only with an explicit backup and tested restore procedure.
+- `settings` declares every setting: an ID beneath `id` + `.`, title, description, type, levels (`server`,
+  `organization`, `personal`) and, with more than one level, the combining rule (`backend/examples/settings.py`).
+  Keep `[]` while the plugin has none. A declaration holds no values and grants no access.
 - Requesting a new permission or changing an artifact digest requires operator re-approval. That is
   expected, not a bug to work around.
 - `license` is an SPDX expression and must match `LICENSE`.
@@ -227,6 +231,7 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
 | `backend/src/fp_plugin_api/plugin.py` | Plugin ID, route ID, permission and prefix constants (must match `plugin.json`) |
 | `backend/src/fp_plugin_api/fault.py` | Stable error codes and the handler wrapper that maps failures to them |
 | `backend/src/fp_plugin_api/readiness.py`, `migrate.py` | Readiness proof; migration runner |
+| `backend/examples/settings.py` | Runnable settings-levels example with the platform SDK (`tests/compat.sh` runs it). Not in the image. |
 | `backend/tests/` | Backend unit tests |
 | `backend/migrations/` | SQL migrations |
 | `web/src/` | Frontend module (`main.ts`), mount contract types (`context.ts`), components |

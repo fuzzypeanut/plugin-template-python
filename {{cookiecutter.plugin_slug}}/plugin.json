@@ -54,6 +54,7 @@
       }
     ]
   },
+  "settings": [],
   "services": [
     {
       "id": "api",

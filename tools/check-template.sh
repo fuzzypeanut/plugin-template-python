@@ -23,6 +23,7 @@ manifest = json.loads((root / "plugin.json").read_text())
 assert manifest["id"] == "io.github.someone.team-notes", manifest["id"]
 assert manifest["services"][0]["image"]["repository"] == "ghcr.io/some-one/team-notes"
 assert "\"quotes\"" in manifest["description"]
+assert manifest["settings"] == [], "a plugin without settings declares an empty list"
 json.loads((root / "api.openapi.json").read_text())
 assert (root / "LICENSE").read_text().startswith("MIT License")
 assert not (root / ".licenses").exists()
@@ -40,6 +41,7 @@ manifest = json.loads((root / "plugin.json").read_text())
 assert manifest["category"] == "shared-capability-service", manifest["category"]
 assert manifest["capabilities"]["provided"][0]["id"] == "org.example.greeting-provider.greetings"
 assert manifest["capabilities"]["provided"][0]["route"] == manifest["registrations"]["routes"][0]["id"]
+assert manifest["settings"] == [], "a plugin without settings declares an empty list"
 assert "frontend" not in manifest and "typescript" not in manifest["sdks"]
 for gone in ("web", "web.Dockerfile", ".claude/skills/frontend-view"):
     assert not (root / gone).exists(), gone

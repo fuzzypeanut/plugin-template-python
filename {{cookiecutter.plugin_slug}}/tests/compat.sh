@@ -62,8 +62,9 @@ docker run --rm -v "$work/backend:/src" -w /src -e HOME=/tmp -e UV_PROJECT_ENVIR
         ca-certificates=20250419+deb13u1 >/dev/null
     uv lock -q --upgrade-package fuzzypeanut-sdk
     uv sync -q --locked
-    uv run --no-sync ruff check src tests
-    uv run --no-sync pytest -q -p no:cacheprovider'
+    uv run --no-sync ruff check src tests examples
+    uv run --no-sync pytest -q -p no:cacheprovider
+    uv run --no-sync python examples/settings.py'
 echo "PASS the backend installs, lints and passes its unit tests with the SDK at $commit"
 
 step "Regression tests (tests/compat)"
