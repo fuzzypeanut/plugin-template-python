@@ -227,6 +227,7 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
 | `backend/src/fp_plugin_api/plugin.py` | Plugin ID, route ID, permission and prefix constants (must match `plugin.json`) |
 | `backend/src/fp_plugin_api/fault.py` | Stable error codes and the handler wrapper that maps failures to them |
 | `backend/src/fp_plugin_api/readiness.py`, `migrate.py` | Readiness proof; migration runner |
+| `backend/examples/settings.py` | Runnable settings-levels example with the platform SDK (`tests/compat.sh` runs it). Not in the image. |
 | `backend/tests/` | Backend unit tests |
 | `backend/migrations/` | SQL migrations |
 | `web/src/` | Frontend module (`main.ts`), mount contract types (`context.ts`), components |
