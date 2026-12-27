@@ -35,6 +35,9 @@ Remove the organization limit to see the original choice take effect again. The 
 also checks a proposed write. Your service must authorize the request and load the right
 member and organization before combining settings.
 
+`plugin.json` declares `"settings": []` because the greeting has none. Declare each setting there when you add one
+([AGENTS.md](AGENTS.md), section 8).
+
 ## Platform compatibility
 
 CI qualifies every change against the platform pinned in [compat/suite.json](compat/suite.json), and a
