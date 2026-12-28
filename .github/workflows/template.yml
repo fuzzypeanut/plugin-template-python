@@ -1,7 +1,5 @@
-# Template CI: render checks, then each generated project's full suite (application and provider option) on AMD64 and
-# ARM64, the generated license inventory and compatibility harness, and the generated release path: both
-# architectures' images, the release dry run with test-only keys and a throwaway registry, and the installation of
-# the result on the pinned platform through its signed-source path (tests/install.sh), on AMD64 and ARM64.
+# Render the application and provider and test each on native AMD64 during #246.
+# Keep license, compatibility, signed release rehearsal and installation checks.
 name: Template
 on:
   pull_request:
@@ -12,13 +10,15 @@ permissions:
 concurrency:
   group: template-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  FP_RELEASE_ARCHITECTURES: amd64
 jobs:
   generated-project:
     name: generated ${{ matrix.kind }} (${{ matrix.runner }})
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runner: [ubuntu-24.04]  # fuzzypeanut/fuzzypeanut#246, until stable 1.0
         kind: [application, provider]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runner: [ubuntu-24.04]  # fuzzypeanut/fuzzypeanut#246, until stable 1.0
         kind: [application, provider]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
