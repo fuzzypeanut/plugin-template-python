@@ -55,14 +55,8 @@ docker build -q -t fp-ci-browser:local -f "$platform/components/shell/tests/Dock
 
 step 'Installing the platform with its own installer (Compose)'
 started=$(date +%s)
-# CI logs are public, and the installer ends with the first administrator's one-time enrollment invitation. The log gets
-# the output without any line that is only such a 43-character token; the check fails if the invitation shows anyway.
-bash "$platform/tools/installer/suite.sh" install 2>&1 | tee "$work/install.out" |
-    sed -u -E '/^[[:space:]]*[A-Za-z0-9_-]{43}[[:space:]]*$/d' | tee "$work/install.log"
-shown=0
-grep -qF -f "$FP_HOME/runtime/credentials/enrollment-invitation" "$work/install.log" || shown=$?
-[[ -s "$FP_HOME/runtime/credentials/enrollment-invitation" && $shown == 1 ]] ||
-    { echo 'FAIL the log shows the enrollment invitation, or that could not be checked' >&2; exit 1; }
+source tests/withhold.sh
+run_withheld "$work/install.out" bash "$platform/tools/installer/suite.sh" install
 echo "PASS the platform installed in $(( $(date +%s) - started )) s"
 
 step 'Publishing the plugin source as a local directory source'
@@ -81,22 +75,16 @@ values = json.load(open("/install.json")); values["source"] = sys.argv[1]; value
 print(json.dumps(values))' "$name" "$(docker version --format '{{.Server.Arch}}')" >"$state/install.json"
 install -m 0600 "$FP_HOME/runtime/credentials/enrollment-invitation" "$state/enrollment-invitation"
 
-# Containers that start after a command returns attach network interfaces, and the host-network browser aborts a load
-# with ERR_NETWORK_CHANGED when that happens mid-navigation: wait until Docker has reported no network event for 10 s.
-settle() {
-    local deadline=$((SECONDS + 120))
-    while (( SECONDS < deadline )); do
-        [[ -z $(docker events --since 10s --until "$(date +%s)" --filter type=network --format '{{.Action}}') ]] && return
-        sleep 2
-    done
-}
+# The controller can attach a workload network during any browser request.
+# Use the pinned installer's isolated Chromium network for both phases.
+browser_image=fp-ci-browser:local
+# shellcheck source=/dev/null
+source "$platform/tools/installer/tests/browser.sh"
 browser() {
-    settle
-    docker run --rm --network host --shm-size 512m --user "$(id -u):$(id -g)" -e HOME=/tmp \
-        --add-host fp-app.localhost:127.0.0.1 --add-host fp-admin.localhost:127.0.0.1 \
+    browser_run \
         -e FP_APP_ORIGIN=https://fp-app.localhost:8443 -e FP_ADMIN_ORIGIN=https://fp-admin.localhost:8444 \
         -e FP_ORGANIZATION=household -v "$state:/state" -v "$evidence:/evidence" \
-        -v "$1:/fixture-test/test.mjs:ro" --entrypoint node fp-ci-browser:local /fixture-test/test.mjs "${@:2}"
+        -v "$1:/fixture-test/test.mjs:ro" -- /fixture-test/test.mjs "${@:2}"
 }
 
 step 'Enrolling the first administrator (the platform'"'"'s own browser test)'

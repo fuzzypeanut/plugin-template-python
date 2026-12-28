@@ -21,7 +21,7 @@ This repository is a cookiecutter template. `{{cookiecutter.plugin_slug}}/` is t
   contract links in the project `AGENTS.md`). Follow the generated project's `update-platform-sdk` skill,
   applied here.
 - **Keep the three templates aligned.** Rust, TypeScript (Bun) and Python share the frontend, manifest,
-  release tools (`tools/release.sh`, `tools/release.py`, `tests/install.sh`, `tests/install-browser.mjs`),
+  release tools (`tools/release.sh`, `tools/release.py`, `tests/install.sh`, `tests/withhold.sh`, `tests/install-browser.mjs`),
   packaging tool, test fixtures, workflows, skills and most of `AGENTS.md`. Port shared changes to the
   others.
 - Everything runs in pinned containers; pin images by digest and Actions by commit SHA.
