@@ -182,7 +182,7 @@ dev = [
 requires-dist = [
     { name = "asyncpg", specifier = "==0.32.0" },
     { name = "cryptography", specifier = "==51.0.1" },
-    { name = "fuzzypeanut-sdk", git = "https://github.com/fuzzypeanut/fuzzypeanut?subdirectory=components%2Fsdk-python&rev=92abec373886407207f9c02a2f82267f4053e51b" },
+    { name = "fuzzypeanut-sdk", git = "https://github.com/fuzzypeanut/fuzzypeanut?subdirectory=components%2Fsdk-python&rev=540795053986af9c0e8a6d46791370b1ac971a5b" },
     { name = "starlette", specifier = "==1.10.0" },
     { name = "uvicorn", specifier = "==0.56.0" },
 ]
@@ -196,7 +196,7 @@ dev = [
 [[package]]
 name = "fuzzypeanut-sdk"
 version = "0.1.2"
-source = { git = "https://github.com/fuzzypeanut/fuzzypeanut?subdirectory=components%2Fsdk-python&rev=92abec373886407207f9c02a2f82267f4053e51b#92abec373886407207f9c02a2f82267f4053e51b" }
+source = { git = "https://github.com/fuzzypeanut/fuzzypeanut?subdirectory=components%2Fsdk-python&rev=540795053986af9c0e8a6d46791370b1ac971a5b#540795053986af9c0e8a6d46791370b1ac971a5b" }
 
 [[package]]
 name = "h11"
