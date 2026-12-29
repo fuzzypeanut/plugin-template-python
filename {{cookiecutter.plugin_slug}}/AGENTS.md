@@ -242,6 +242,7 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
 | `tests/service.py` | Service test cases against the running image |
 | `tests/fixtures/` | Test-only fixtures: certificates, Authorization stand-in, DB provisioning copy |
 | `tests/install.sh`, `tests/install-browser.mjs` | CI only: install the dry-run release on the pinned platform through the Shells |
+| `tests/withhold.sh`, `tests/withhold-test.sh` | Keeps the administrator's one-time invitation out of the installer's printed output, and its test |
 | `tools/package.py` | Package, sign, verify and generate keys |
 | `tools/release.sh`, `tools/release.py` | Release steps (image, referrers, package, signed source tree) and their dry run |
 | `tools/licenses.sh` | License inventory and policy |

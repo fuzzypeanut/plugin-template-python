@@ -30,6 +30,8 @@
     "tools/release.sh",
     "tools/release.py",
     "tests/install.sh",
+    "tests/withhold.sh",
+    "tests/withhold-test.sh",
     "tests/install-browser.mjs"
   ]
 }
