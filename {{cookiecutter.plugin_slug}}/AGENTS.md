@@ -250,6 +250,7 @@ Exact commands (run from the repository root):
 
 ```bash
 bash tests/run.sh                 # everything: unit, images, service, package, schema (about 5-10 minutes cold)
+bash tests/compat.sh              # compatibility with the platform pinned in compat/suite.json (latest: add "latest")
 docker build --target test .      # backend lint (ruff) and unit tests (pytest)
 docker build -f web.Dockerfile .  # frontend type-check and build only
 bash tools/licenses.sh            # regenerate THIRD_PARTY_LICENSES.md and enforce the license policy

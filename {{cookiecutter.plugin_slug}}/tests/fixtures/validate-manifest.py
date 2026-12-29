@@ -25,7 +25,10 @@ if not plugin.startswith(manifest.get("publisher", "") + "."):
     problems.append("plugin ID must be beneath the publisher namespace")
 owned = [item["id"] for item in manifest.get("permissions", {}).get("definitions", [])]
 owned += [item["id"] for item in manifest.get("capabilities", {}).get("provided", [])]
+settings = [item["id"] for item in manifest.get("settings", [])]
+owned += settings
 problems += [f"{name} must be beneath {plugin}." for name in owned if not name.startswith(plugin + ".")]
+problems += [f"setting {name} is declared more than once" for name in sorted(set(settings)) if settings.count(name) > 1]
 for route in manifest.get("registrations", {}).get("routes", []):
     if route["prefix"] != f"/api/v1/plugins/{plugin}" and not route["prefix"].startswith(f"/api/v1/plugins/{plugin}/"):
         problems.append(f"route {route['id']} must be under /api/v1/plugins/{plugin}")

@@ -7,7 +7,7 @@ python=python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404
 base=$(sed -n 's/^FROM \(gcr\.io\/distroless\/[^ ]*\) AS runtime$/\1/p' Dockerfile)
 image="fp-plugin-licenses-$$:build"
 work=$(mktemp -d)
-trap 'docker image rm "$image" >/dev/null 2>&1 || true; docker run --rm --network none -v "$work:/work" --entrypoint sh "$python" -c "rm -rf /work/*"; rm -rf "$work"' EXIT
+trap 'docker image rm --no-prune "$image" >/dev/null 2>&1 || true; docker run --rm --network none -v "$work:/work" --entrypoint sh "$python" -c "rm -rf /work/*"; rm -rf "$work"' EXIT
 chmod 777 "$work"
 # Shipped Python packages: exactly what `uv sync --no-dev` installed into the image's virtual environment.
 # Also confirms the bundled interpreter libraries still match tools/runtime-licenses.txt.
