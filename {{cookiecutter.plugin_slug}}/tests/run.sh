@@ -24,7 +24,7 @@ cleanup() {
     fi
     docker rm -f "$project-plugin" "$project-authorization" "$project-postgres" >/dev/null 2>&1 || true
     docker network rm "$project" >/dev/null 2>&1 || true
-    docker image rm "$api" "$web" >/dev/null 2>&1 || true
+    docker image rm --no-prune "$api" "$web" >/dev/null 2>&1 || true
     docker run --rm --network none -v "$run:/work" --entrypoint sh "$python" -c 'rm -rf /work/* /work/.[!.]*' || true
     rmdir "$run" 2>/dev/null || true
     exit "$status"
@@ -123,7 +123,8 @@ tool package --image "$repository@$image_id" "${frontend[@]}" --version 0.1.0-te
 tool verify --package "$run/package" --public-key "$keys/publisher.pub"
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src:ro" -v "$run:$run:ro" "$python" sh -ec "
     pip install -q --disable-pip-version-check --no-deps --require-hashes --target /tmp/deps -r /src/tests/fixtures/requirements.lock
-    PYTHONPATH=/tmp/deps python -B /src/tests/fixtures/validate-manifest.py /src/contracts/plugin-manifest.schema.json $run/package/manifest.json"
+    PYTHONPATH=/tmp/deps python -B /src/tests/fixtures/validate-manifest.py /src/contracts/plugin-manifest.schema.json $run/package/manifest.json
+    PYTHONPATH=/tmp/deps python -B /src/tests/fixtures/validate-manifest-cases.py /src/contracts/plugin-manifest.schema.json $run/package/manifest.json"
 # Tamper with one packaged file: the frontend module, or a provider's API contract.
 tampered=$([[ -f "$run/package/main.js" ]] && echo main.js || echo api.openapi.json)
 printf '\n' >>"$run/package/$tampered"

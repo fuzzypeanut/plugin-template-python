@@ -18,14 +18,16 @@ command output). Do not mark an item passed without checking it.
 
 | Code | Check here |
 | --- | --- |
-| NAMESPACE_VIOLATION / DUPLICATE_ID | `id` is `<publisher>.<slug>`; every permission, capability, resource type and event ID starts with `id.`; no duplicate route, service, permission or capability keys |
+| NAMESPACE_VIOLATION / DUPLICATE_ID | `id` is `<publisher>.<slug>`; every permission, capability, resource type, event and setting ID starts with `id.`; no duplicate route, service, permission, capability or setting IDs |
 | ROUTE_CONFLICT | every prefix starts with `/api/v1/plugins/<id>`; no two routes overlap for intersecting methods; no percent-encoding |
 | REFERENCE_UNKNOWN / CONTRACT_MISMATCH | each route's `service` exists; each route's `permission` is defined and requested; each provided capability names an existing route; every contract path is a file `tools/package.py` ships; `frontend.entrypoint` is among `frontend.assets` |
 | ARTIFACT_MISMATCH | digests come only from `tools/package.py`; the image is referenced by digest; `verify` passes |
 | SIGNATURE_INVALID / PUBLISHER_UNTRUSTED | `integrity.keyId` names your publisher key; operators were given the matching public key for the `publisher` namespace |
 | GRANT_REQUIRED | every newly requested permission is called out in release notes (operators must re-approve) |
 | WORKLOAD_POLICY / MIGRATION_POLICY | `resources` are realistic; `storage.database` matches reality; `migration.targetRevision` is the latest migration; `upgrade.from` covers the versions you tested; destructive changes use `maintenance` with a documented recovery |
-| SDK_INCOMPATIBLE / PLATFORM_INCOMPATIBLE | `sdks.python` covers the SDK version in `uv.lock`; `platform` and `frontend.mountApi` ranges are ones you built against |
+| SDK_INCOMPATIBLE | `sdks.python` covers the SDK version in `uv.lock`. The Registry compares each `sdks` range with the SDK releases of its platform. A range keeps the plugin off an older platform only if that platform has an older SDK version and you raise the lower bound to the version you need; the generated ranges start at `0.1.0` |
+| CONFIGURATION_CONTRACT_WITHDRAWN | no route uses the contract `/contracts/plugin-configuration/v1.openapi.yaml`; declare the settings in `settings` and serve settings v1 instead |
+| (no code) | `platform` and `frontend.mountApi` ranges are ones you built against. Nothing compares `platform` with the platform's version, so do not rely on it (PLATFORM_INCOMPATIBLE is reserved). A frontend whose `mountApi` range excludes the Shell's mount API is admitted, but the Shell does not get it |
 
 ## Code rules (AGENTS.md section 3)
 

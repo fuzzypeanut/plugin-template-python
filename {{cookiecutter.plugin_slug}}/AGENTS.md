@@ -45,14 +45,14 @@ involved (`compat/README.md`).
 
 When documents disagree, this order wins:
 
-1. The platform contracts at the commit this plugin pins (`f28923a0083cf528bb9fb7f0ce9af53227fb0b34`):
-   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
-   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/authorization/v1.openapi.json)
-   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
-   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/identity/v1.md)
-   - [Plugin configuration](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/plugin-configuration/v1.openapi.yaml), [application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/ai/v1.md): only when you adopt them
-   - [Settings v1](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/contracts/settings/README.md): server, organization and personal settings, when you add any
-   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/f28923a0083cf528bb9fb7f0ce9af53227fb0b34/components/design-system/README.md#public-css-03)
+1. The platform contracts at the commit this plugin pins (`3856585237667eb51fcf155b4a47f934b28a7d50`):
+   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
+   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/authorization/v1.openapi.json)
+   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
+   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/identity/v1.md)
+   - [Application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/ai/v1.md): only when you adopt them
+   - [Settings v1](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/settings/README.md): server, organization and personal settings, when you add any
+   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/components/design-system/README.md#public-css-03)
 2. This file.
 3. The code and tests in this repository.
 4. Everything else: blog posts, other plugins, your memory of other frameworks.
@@ -238,6 +238,7 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
 | `plugin.json`, `api.openapi.json` | Manifest source and API contract |
 | `contracts/` | Vendored platform contracts. Do not edit. |
 | `tests/run.sh` | The full test suite |
+| `compat/`, `tests/compat.sh`, `tests/compat/` | Platform compatibility: suite manifest, harness, regression tests |
 | `tests/service.py` | Service test cases against the running image |
 | `tests/fixtures/` | Test-only fixtures: certificates, Authorization stand-in, DB provisioning copy |
 | `tests/install.sh`, `tests/install-browser.mjs` | CI only: install the dry-run release on the pinned platform through the Shells |
@@ -250,6 +251,7 @@ Exact commands (run from the repository root):
 
 ```bash
 bash tests/run.sh                 # everything: unit, images, service, package, schema (about 5-10 minutes cold)
+bash tests/compat.sh              # compatibility with the platform pinned in compat/suite.json (latest: add "latest")
 docker build --target test .      # backend lint (ruff) and unit tests (pytest)
 docker build -f web.Dockerfile .  # frontend type-check and build only
 bash tools/licenses.sh            # regenerate THIRD_PARTY_LICENSES.md and enforce the license policy

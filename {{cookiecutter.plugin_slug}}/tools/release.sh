@@ -216,7 +216,7 @@ stage() {
         container=$(docker create "fp-release-web:$$" /none)
         docker cp "$container:/dist/main.js" "$out/main.js" >/dev/null
         docker rm "$container" >/dev/null
-        docker image rm "fp-release-web:$$" >/dev/null
+        docker image rm --no-prune "fp-release-web:$$" >/dev/null
         frontend=(--frontend "$out/main.js")
     fi
 
