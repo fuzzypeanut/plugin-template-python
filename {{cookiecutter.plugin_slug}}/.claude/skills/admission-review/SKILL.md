@@ -25,7 +25,8 @@ command output). Do not mark an item passed without checking it.
 | SIGNATURE_INVALID / PUBLISHER_UNTRUSTED | `integrity.keyId` names your publisher key; operators were given the matching public key for the `publisher` namespace |
 | GRANT_REQUIRED | every newly requested permission is called out in release notes (operators must re-approve) |
 | WORKLOAD_POLICY / MIGRATION_POLICY | `resources` are realistic; `storage.database` matches reality; `migration.targetRevision` is the latest migration; `upgrade.from` covers the versions you tested; destructive changes use `maintenance` with a documented recovery |
-| SDK_INCOMPATIBLE / PLATFORM_INCOMPATIBLE | `sdks.python` covers the SDK version in `uv.lock`; `platform` and `frontend.mountApi` ranges are ones you built against |
+| SDK_INCOMPATIBLE | `sdks.python` covers the SDK version in `uv.lock`. The Registry compares each `sdks` range with the SDK releases of its platform, so this range is what keeps the plugin off an older platform |
+| (no code) | `platform` and `frontend.mountApi` ranges are ones you built against. Nothing compares `platform` with the platform's version, so do not rely on it (PLATFORM_INCOMPATIBLE is reserved). A frontend whose `mountApi` range excludes the Shell's mount API is admitted, but the Shell does not get it |
 
 ## Code rules (AGENTS.md section 3)
 

@@ -24,7 +24,7 @@ cleanup() {
     fi
     docker rm -f "$project-plugin" "$project-authorization" "$project-postgres" >/dev/null 2>&1 || true
     docker network rm "$project" >/dev/null 2>&1 || true
-    docker image rm "$api" "$web" >/dev/null 2>&1 || true
+    docker image rm --no-prune "$api" "$web" >/dev/null 2>&1 || true
     docker run --rm --network none -v "$run:/work" --entrypoint sh "$python" -c 'rm -rf /work/* /work/.[!.]*' || true
     rmdir "$run" 2>/dev/null || true
     exit "$status"
