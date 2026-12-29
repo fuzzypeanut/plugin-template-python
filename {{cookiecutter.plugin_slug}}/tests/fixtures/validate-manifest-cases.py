@@ -14,7 +14,7 @@ def setting(name):
     return {"id": name, "title": "Example", "description": "Example setting.", "type": "boolean", "levels": ["personal"]}
 
 
-own = manifest["id"] + ".example"
+own = manifest["id"] + ".x"
 for name, settings, refusal in (
     ("a setting beneath the plugin ID", [setting(own)], None),
     ("a setting outside the plugin's namespace", [setting("com.example-other.example")], "must be beneath"),

@@ -45,14 +45,14 @@ involved (`compat/README.md`).
 
 When documents disagree, this order wins:
 
-1. The platform contracts at the commit this plugin pins (`540795053986af9c0e8a6d46791370b1ac971a5b`):
-   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/540795053986af9c0e8a6d46791370b1ac971a5b/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
-   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/540795053986af9c0e8a6d46791370b1ac971a5b/contracts/authorization/v1.openapi.json)
-   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/540795053986af9c0e8a6d46791370b1ac971a5b/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
-   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/540795053986af9c0e8a6d46791370b1ac971a5b/contracts/identity/v1.md)
-   - [Application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/540795053986af9c0e8a6d46791370b1ac971a5b/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/540795053986af9c0e8a6d46791370b1ac971a5b/contracts/ai/v1.md): only when you adopt them
-   - [Settings v1](https://github.com/fuzzypeanut/fuzzypeanut/blob/540795053986af9c0e8a6d46791370b1ac971a5b/contracts/settings/README.md): server, organization and personal settings, when you add any
-   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/540795053986af9c0e8a6d46791370b1ac971a5b/components/design-system/README.md#public-css-03)
+1. The platform contracts at the commit this plugin pins (`3856585237667eb51fcf155b4a47f934b28a7d50`):
+   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
+   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/authorization/v1.openapi.json)
+   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
+   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/identity/v1.md)
+   - [Application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/ai/v1.md): only when you adopt them
+   - [Settings v1](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/settings/README.md): server, organization and personal settings, when you add any
+   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/components/design-system/README.md#public-css-03)
 2. This file.
 3. The code and tests in this repository.
 4. Everything else: blog posts, other plugins, your memory of other frameworks.
@@ -238,6 +238,7 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
 | `plugin.json`, `api.openapi.json` | Manifest source and API contract |
 | `contracts/` | Vendored platform contracts. Do not edit. |
 | `tests/run.sh` | The full test suite |
+| `compat/`, `tests/compat.sh`, `tests/compat/` | Platform compatibility: suite manifest, harness, regression tests |
 | `tests/service.py` | Service test cases against the running image |
 | `tests/fixtures/` | Test-only fixtures: certificates, Authorization stand-in, DB provisioning copy |
 | `tests/install.sh`, `tests/install-browser.mjs` | CI only: install the dry-run release on the pinned platform through the Shells |

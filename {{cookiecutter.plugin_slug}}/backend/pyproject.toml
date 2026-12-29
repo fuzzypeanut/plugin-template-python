@@ -21,7 +21,7 @@ requires = ["uv_build==0.13.14"]
 build-backend = "uv_build"
 
 [tool.uv.sources]
-fuzzypeanut-sdk = { git = "https://github.com/fuzzypeanut/fuzzypeanut", rev = "540795053986af9c0e8a6d46791370b1ac971a5b", subdirectory = "components/sdk-python" }
+fuzzypeanut-sdk = { git = "https://github.com/fuzzypeanut/fuzzypeanut", rev = "3856585237667eb51fcf155b4a47f934b28a7d50", subdirectory = "components/sdk-python" }
 
 [tool.ruff]
 line-length = 120
