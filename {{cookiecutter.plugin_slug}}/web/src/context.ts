@@ -18,7 +18,11 @@ export interface MountContext {
    * application's own extension points into `element`. `values` is called at the moment of a click. Returns the
    * function that removes the menu. Absent when the Shell offers no contextual actions.
    */
-  actions?: {mount(element: HTMLElement, options: {point: string; values: () => Readonly<Record<string, string>>}): () => void}
+  actions?: {
+    mount(element: HTMLElement, options: {point: string; values: () => Readonly<Record<string, string>>}): () => void
+    /** The applications that offer this member an action on a point, once each. Returns an unsubscribe function. */
+    subscribeProviders?: (point: string, listener: (providers: readonly string[]) => void) => () => void
+  }
   /** A one-shot contextual action this application contributed and the member chose. The values are untrusted input. */
   action?: Readonly<{handler: string; values: Readonly<Record<string, string>>}>
   /** Aborted when the module is unmounted. Attach all work to it. */

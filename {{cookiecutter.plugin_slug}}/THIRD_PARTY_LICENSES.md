@@ -12,7 +12,7 @@ runtime table tools/runtime-licenses.txt (checked against the pinned runtime bas
 | pypi | cffi | 2.1.1 | MIT-0 |
 | pypi | click | 8.5.1 | BSD-3-Clause |
 | pypi | cryptography | 51.0.1 | Apache-2.0 OR BSD-3-Clause |
-| pypi | fuzzypeanut-sdk | 0.1.1 | Apache-2.0 |
+| pypi | fuzzypeanut-sdk | 0.1.2 | Apache-2.0 |
 | pypi | h11 | 0.16.0 | MIT |
 | pypi | idna | 3.21 | BSD-3-Clause |
 | pypi | pycparser | 3.12 | BSD-3-Clause |

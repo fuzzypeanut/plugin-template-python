@@ -1,7 +1,7 @@
 # Platform contracts (vendored)
 
 Byte-identical copies of FuzzyPeanut platform contracts this plugin builds against, taken from
-github.com/fuzzypeanut/fuzzypeanut at commit `f28923a0083cf528bb9fb7f0ce9af53227fb0b34`:
+github.com/fuzzypeanut/fuzzypeanut at commit `3856585237667eb51fcf155b4a47f934b28a7d50`:
 
 | File | Upstream path |
 | --- | --- |

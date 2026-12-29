@@ -33,7 +33,8 @@ Run `bash tests/compat.sh` to try [the settings example](backend/examples/settin
 platform SDK. It merges topics, applies a locked greeting and constrains a saved page size.
 Remove the organization limit to see the original choice take effect again. The example
 also checks a proposed write. Your service must authorize the request and load the right
-member and organization before combining settings.
+member and organization before combining settings. It must itself refuse unknown setting IDs, wrong types and
+invalid choices, and refuse a write under a lock with the SDK's `can_write_override`.
 
 `plugin.json` declares `"settings": []` because the greeting has none. Declare each setting there when you add one
 ([AGENTS.md](AGENTS.md), section 8).

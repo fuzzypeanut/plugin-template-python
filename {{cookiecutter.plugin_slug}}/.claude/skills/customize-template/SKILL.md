@@ -32,7 +32,8 @@ Write down, in the pull request description:
    `migration.targetRevision`, and `resources` if your workload needs more than 250 mCPU / 64 MiB.
    Declare each setting you add in `settings`, or keep `[]`. `backend/examples/settings.py` shows how the
    levels combine; to delete it, also remove its steps from `tests/compat.sh`, its `ruff` entry in
-   `backend/pyproject.toml` and its README section.
+   `backend/pyproject.toml`, its README section, and its row in section 10 and its name in section 8 of
+   `AGENTS.md`.
 6. **Frontend.** Replace `web/src/Greeting.svelte` and update `main.ts` (skill `frontend-view`).
 7. **Tests.** Rewrite the `greeting` and `persisted` steps in `tests/service.py` for your feature, keeping
    the transport, readiness and authorization steps. Update `tests/run.sh` if you rename steps.
