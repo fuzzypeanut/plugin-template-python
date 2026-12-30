@@ -131,6 +131,16 @@ services withdrawn
 wait "$first" "$second"
 docker restart "$project-plugin" >/dev/null
 services delivered
+# The platform's own checks for a receiver. They ask for one restart by making the file "now".
+mkdir -m 777 "$run/restart"
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src:ro" -v "$run:$run" "$python" \
+    pip install -q --disable-pip-version-check --no-deps --require-hashes --target "$run/deps" -r /src/tests/fixtures/requirements.lock
+while [[ -d "$run/restart" && ! -e "$run/restart/now" ]]; do sleep 1; done && [[ -d "$run/restart" ]] &&
+    docker restart "$project-plugin" >/dev/null && rm "$run/restart/now" &
+docker run --rm --network "$project" --user 999:999 -e FP_PLUGIN_ID="$plugin_id" -e PYTHONPATH=/deps \
+    -v "$run/fixtures:/fixtures:ro" -v "$PWD/tests:/tests:ro" -v "$PWD/contracts:/contracts:ro" -v "$run/deps:/deps:ro" \
+    -v "$run/restart:/restart" "$python" python -B /tests/receiver_conformance.py
+wait $!
 {% else -%}
 services outbox
 docker restart "$project-plugin" >/dev/null

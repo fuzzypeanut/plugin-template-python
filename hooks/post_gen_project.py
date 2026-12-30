@@ -20,7 +20,8 @@ if "{{ cookiecutter.kind }}" == "provider":
 # Files of the examples for services between plugins. `example=none` keeps none of them.
 EXAMPLES = {
     "provides-service": ["backend/src/fp_plugin_api/mail_receiver.py", "backend/migrations/0002_mail_receiver.sql",
-                         "backend/tests/test_mail_receiver.py", "web/src/Records.svelte"],
+                         "backend/tests/test_mail_receiver.py", "web/src/Records.svelte",
+                         "contracts/conformance/mail_receiver.py", "tests/receiver_conformance.py"],
     "uses-service": ["backend/src/fp_plugin_api/outbox.py", "backend/migrations/0002_outbox.sql",
                      "backend/tests/test_outbox.py", "web/src/Outbox.svelte"],
 }
@@ -32,6 +33,8 @@ if chosen == "none":
     unused += SHARED
 for path in unused:
     Path(path).unlink(missing_ok="{{ cookiecutter.kind }}" == "provider" and path.startswith("web/"))
+if chosen != "provides-service":
+    Path("contracts/conformance").rmdir()
 
 print("""
 Created {{ cookiecutter.plugin_id }} ({{ cookiecutter.kind }}) in ./{{ cookiecutter.plugin_slug }}

@@ -276,6 +276,9 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
 {%- if cookiecutter.example != "none" %}
 | `tests/services.py` | The same for calls between plugins, with a stand-in for the platform |
 {%- endif %}
+{%- if cookiecutter.example == "provides-service" %}
+| `tests/receiver_conformance.py` | Runs the platform's conformance checks (`contracts/conformance/`) against this receiver |
+{%- endif %}
 | `tests/fixtures/` | Test-only fixtures: certificates, Authorization stand-in, DB provisioning copy |
 | `tests/install.sh`, `tests/install-browser.mjs` | CI only: install the dry-run release on the pinned platform through the Shells |
 | `tests/withhold.sh`, `tests/withhold-test.sh` | Keeps the administrator's one-time invitation out of the installer's printed output, and its test |
@@ -364,7 +367,8 @@ If Docker reports "all predefined address pools have been fully subnetted", reru
   Python packages, the crates and the OpenSSL inside `cryptography`, CPython with its libraries, and the Debian packages.
   The image and the release carry the file; the frontend build puts the texts of its packages into `main.js`
   (`web/notices.mjs`). Both fail when a text is missing. Then read the project's license, put its text into
-  `licenses/reviewed/NAME-VERSION.txt` (for the frontend `web/licenses/`), and never use a text that you did not find there.
+  `licenses/reviewed/NAME-VERSION.txt` (for the frontend `web/licenses/`), and never use a text that you did not find there. Only for a project
+  that declares its license and publishes no text, use the standard text and say so in the first line.
 - The FuzzyPeanut name and logo are trademarks of the FuzzyPeanut project. Do not use them as this
   plugin's name or branding.
 

@@ -35,9 +35,10 @@ def platform(method, path, body=None):
 
 def by_grant(method, operation, body=None, *, organization="org-a", caller=CALLER, destination="support",
              direction="call", grant=None, interface="fp.mail.receiver", major=1, headers=None, sent=None,
-             unavailable=False):
-    """Call an operation the way the Gateway forwards it, with a token that the stand-in will verify once."""
-    data = b"" if body is None else json.dumps(body).encode()
+             unavailable=False, raw=None, account=None):
+    """Call an operation the way the Gateway forwards it, with a token that the stand-in will verify once. With an
+    account, the verification names this member instead of a grant."""
+    data = raw if raw is not None else b"" if body is None else json.dumps(body).encode()
     value = secrets.token_urlsafe(32)
     platform("POST", "/fixture/tokens", {
         "token": value, "unavailable": unavailable,
@@ -45,8 +46,9 @@ def by_grant(method, operation, body=None, *, organization="org-a", caller=CALLE
                     "contentDigest": base64.urlsafe_b64encode(hashlib.sha256(data).digest()).decode().rstrip("=")},
         "call": {"callId": str(uuid.uuid4()), "depth": 1, "organizationId": organization, "callerPluginId": caller,
                  "interface": interface, "major": major,
-                 "grant": {"grantId": grant or str(uuid.uuid4()), "revision": 1, "destinationId": destination,
-                           "direction": direction}}})
+                 **({"memberId": account} if account else {
+                     "grant": {"grantId": grant or str(uuid.uuid4()), "revision": 1, "destinationId": destination,
+                               "direction": direction}})}})
     return call(method, PREFIX + "/mail-receiver" + operation, raw=data if sent is None else sent,
                 headers={"X-FP-Service-Call": value, "Content-Type": "application/json", **(headers or {})})
 

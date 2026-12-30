@@ -10,7 +10,7 @@ b623ec44ba7f08f36619bbf5b7758e2f8ca1b94e05cfbedd00df32e6f238cd44  {{cookiecutter
 ae193ef973e5f152693ccd7c414d0390ca40fef31020f8aa2dab04cc6a2c168d  {{cookiecutter.plugin_slug}}/compat/suite.json
 6897500a4232826a72a31de02be13d9682615ed5a6a82a556b486e28083af351  {{cookiecutter.plugin_slug}}/contracts/fp.mail.receiver-1.0.0.openapi.json
 c73f7062a0906e79e4e956375bfbf80c0c431269af194d919eb9976551b3e1b2  {{cookiecutter.plugin_slug}}/contracts/plugin-manifest.schema.json
-4bc16381e0f611e34a987d4519a5a119cba15622d6bde2329bb287fb06d4d5b9  {{cookiecutter.plugin_slug}}/contracts/README.md
+70071bf45535c20805ea3f894fd6107aafc3bbea42b943c26b3ae95992f22d19  {{cookiecutter.plugin_slug}}/contracts/README.md
 6b108858ed424cbe069c90b6c479c3803934c7ea691ddf095e171f2e8cb3ef65  {{cookiecutter.plugin_slug}}/CONTRIBUTING.md
 627afa789a955ce5bbfbe031a222fad1ff6534e5bc0006ac4fd1c569507d8c39  {{cookiecutter.plugin_slug}}/.github/workflows/ci.yml
 967c765127697b342bff9b48103996ac138add35f56acdcfe63283c434625eef  {{cookiecutter.plugin_slug}}/.github/workflows/compat.yml
@@ -30,7 +30,7 @@ fbea00cfd509a0693d728969781da5bf45c26dc8ea50c732a113e5da58b78559  {{cookiecutter
 19c4e02e98c5deb2790650d492e1b7912225925c6253310ca73f7f413f497f8f  {{cookiecutter.plugin_slug}}/tests/fixtures/validate-manifest.py
 2f32472b70b9ca2c5d2fc5faa412027a160fd03b5ee44fbf791717cf0a7f0b1e  {{cookiecutter.plugin_slug}}/tests/install-browser.mjs
 911cc16556a83439af5cdd9e8469c502f8b33a70d0be32f588205ed919042402  {{cookiecutter.plugin_slug}}/tests/install.sh
-e888247a1cff0583da5e83b1720664176b3cb450d0f351308aa27d16befcdef6  {{cookiecutter.plugin_slug}}/tests/services.py
+92e931bd6e938292f34e1fdf8f8e2925a91763800226490464bb90bb31e96b4e  {{cookiecutter.plugin_slug}}/tests/services.py
 57831c87fa22649eeb0800910ef40a4b14effc40f4f59be08e13e6f64437da42  {{cookiecutter.plugin_slug}}/tools/license-exceptions.txt
 b5f6b1fec54990c25ffa52bcbb67ae2c4f6c1548f6f4e0d7cd265d33251afa0e  {{cookiecutter.plugin_slug}}/tools/package.py
 268686b931b79c1690c9028e399c3086ad73f2acb47a000b067062e85fddf66b  {{cookiecutter.plugin_slug}}/tools/package.sh
@@ -58,3 +58,5 @@ a082a93bf48a2489bc02a59a110307b42f88162de131169ea344d9ed757b97d2  tools/shared.s
 ff4be4871688f044b3758dcf98725340d8ce439d1020c9c2c00a24404814a433  {{cookiecutter.plugin_slug}}/tools/notices.py
 f3bd97758c1d8447e3c7b26284af9e70e288e2ba910bd29cab15f32dd4bf77e2  {{cookiecutter.plugin_slug}}/web/notices.mjs
 c25db8ccf7b5b791699be2306240e5d70be268d0f418780196fccd8c4ffff16e  {{cookiecutter.plugin_slug}}/tests/notices_test.py
+e9b6428f55c66a89d5b64a48540ab2ec3312a08da6ea3f4d7c7b556ff18a1c97  {{cookiecutter.plugin_slug}}/contracts/conformance/mail_receiver.py
+c423bc64c67fcba66687fafd1a1df410c459c8091cb1cfb53d43cb6177c011f4  {{cookiecutter.plugin_slug}}/tests/receiver_conformance.py

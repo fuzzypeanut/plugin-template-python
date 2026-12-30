@@ -159,8 +159,6 @@ async def handle(request: Request, call, delivery, data: bytes, config: dict) ->
                             headers={"Retry-After": str(config["seconds"])}), "RECEIVER_BUSY"
     if mode == "reject":
         return JSONResponse({"code": config["code"]}, status_code=422), config["code"]
-    if mode == "gone":
-        raise example.Refusal("DESTINATION_GONE")
     if mode == "unauthorized-after":  # As if the grant had ended between the verification and the commit.
         raise example.Refusal("DESTINATION_UNAVAILABLE")
     if mode == "drop-before":
@@ -170,6 +168,8 @@ async def handle(request: Request, call, delivery, data: bytes, config: dict) ->
     known = await db.fetchval(
         "SELECT true FROM mail_delivery WHERE organization = $1 AND caller = $2 AND delivery = $3",
         call.organization_id, call.caller_plugin_id, delivery.id)
+    if not known and mode == "gone":
+        raise example.Refusal("DESTINATION_GONE")
     if not known and delivery.attachments and not config["acceptsAttachments"]:
         raise example.Refusal("ATTACHMENTS_REJECTED")
     if not known and delivery.size > config["maxMessageBytes"]:

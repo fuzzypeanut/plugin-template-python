@@ -80,6 +80,9 @@ for name, example in (("mail-records", "provides-service"), ("mail-records-provi
     assert [(item["id"], item["providers"], item["optional"]) for item in used] == (
         [("fp.mail.receiver", "many", True)] if example == "uses-service" else [])
     assert (root / contract).exists() == (root / "tests/services.py").exists() == (example != "none"), name
+    kit = [root / "contracts/conformance/mail_receiver.py", root / "tests/receiver_conformance.py"]
+    assert [path.exists() for path in kit] == [example == "provides-service"] * 2, name
+    assert kit[0].parent.exists() == (example == "provides-service"), name
     assert (root / "backend/src/fp_plugin_api/services.py").exists() == (example != "none"), name
     for other in provided:
         assert all(path.exists() == (other == example) for path in files(root, other)), (name, other)

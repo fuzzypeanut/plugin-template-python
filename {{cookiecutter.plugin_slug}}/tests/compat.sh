@@ -44,6 +44,14 @@ step "Platform $commit"
 git init -q "$work/platform"
 git -C "$work/platform" fetch -q --depth 1 "$repository" "$commit"
 git -C "$work/platform" -c advice.detachedHead=false checkout -q FETCH_HEAD
+if [[ "$mode" == pinned ]]; then
+    for copy in fp.mail.receiver-1.0.0.openapi.json conformance/mail_receiver.py; do
+        [[ -f "contracts/$copy" ]] || continue
+        cmp -s "contracts/$copy" "$work/platform/contracts/services/$copy" || {
+            echo "FAIL contracts/$copy differs from the platform's file at $commit"; exit 1; }
+        echo "PASS contracts/$copy is byte-identical to the platform's"
+    done
+fi
 
 step "Manifest against the platform's schema"
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src:ro" -v "$work/platform:/platform:ro" "$python" sh -ec '

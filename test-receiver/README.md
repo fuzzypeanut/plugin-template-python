@@ -35,7 +35,7 @@ in every mode.
 | `slow-after` | Waits `seconds` after the commit |
 | `busy` | 503 `RECEIVER_BUSY` with `retryAfterSeconds` from `seconds` |
 | `reject` | 422 with `code` |
-| `gone` | 404 `DESTINATION_GONE`, also for the state, and members do not see the destination |
+| `gone` | 404 `DESTINATION_GONE`, also for the state, and members do not see the destination. A repeat of a stored delivery is still `already-accepted`. |
 | `unauthorized-after` | Acts as if the grant had ended between verification and commit: 503 `DESTINATION_UNAVAILABLE`, nothing stored |
 
 After it has accepted a delivery, it reads `text`, `html` and the attachments back with the return direction of the same

@@ -27,6 +27,7 @@
     ".github/workflows/*",
     "tests/fixtures/*",
     "contracts/*.json",
+    "contracts/conformance/*",
     ".claude/*",
     "THIRD-PARTY-NOTICES.txt",
     "licenses/*",

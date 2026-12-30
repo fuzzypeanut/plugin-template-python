@@ -52,6 +52,8 @@ def receiver():
     expect("drop-after gives no answer", send(body)[0], "unknown")
     expect("the repeat is already accepted", send(body)[1]["disposition"], "already-accepted")
     once("drop-after has one effect", body, ["DROPPED_AFTER", "already-accepted"])
+    mode("gone")
+    expect("a stored delivery is known when the destination is gone", send(body)[1]["disposition"], "already-accepted")
 
     mode("drop-before", remaining=2)
     body = message()
