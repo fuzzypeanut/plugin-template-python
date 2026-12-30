@@ -20,6 +20,9 @@ real plugin must do:
 - **Provider option**: answer `kind=provider` to generate a capability provider instead: the same backend,
   declared as a `shared-capability-service` that provides a versioned capability to other plugins, with no
   frontend module. One template covers both.
+- **Examples of working together** (`example`): `provides-service` makes the plugin a receiver of email for a mail
+  application, through the platform interface `fp.mail.receiver`; `uses-service` lets an administrator choose such a
+  receiver and sends it test messages. The default `none` adds nothing.
 - **Frontend**: the Shell mount contract, a single digest-bound `main.js`, Public CSS styling and
   accessible markup.
 - **Packaging**: the manifest, OpenAPI contract, digest filling and Ed25519 signing (RFC 8785
@@ -66,6 +69,7 @@ If you already have cookiecutter installed, run `cookiecutter gh:fuzzypeanut/plu
 | `publisher` | Reverse-DNS namespace you control, e.g. `com.example` or `io.github.yourname` |
 | `plugin_id` | `<publisher>.<plugin_slug>`; keep the default |
 | `kind` | `application` (a plugin with a user interface) or `provider` (a capability provider: it serves a versioned capability to other plugins and has no frontend) |
+| `example` | `none` (default), `provides-service` or `uses-service` (needs `kind=application`): working example code for a service between plugins |
 | `description` | One sentence shown to administrators |
 | `author` | Copyright holder |
 | `github_owner` | GitHub account that will host the repository and its GHCR image |
@@ -80,6 +84,14 @@ bash tests/run.sh
 ```
 
 Open the project with your coding agent and ask it to run the `customize-template` skill.
+
+## Let an existing plugin work with others
+
+A plugin made from an older version of this template keeps working unchanged. To provide a service to other plugins or
+use one, follow "Move an existing plugin" in the
+[`capabilities` skill](%7B%7Bcookiecutter.plugin_slug%7D%7D/.claude/skills/capabilities/SKILL.md). It is one change:
+the newer platform pin, the files of a fresh project with the matching `example`, and the new manifest fields. There is
+no automatic conversion.
 
 ## Status
 
@@ -101,8 +113,8 @@ FuzzyPeanut is a development preview. Things to know before relying on this temp
 ## Develop the template
 
 See [AGENTS.md](AGENTS.md). `bash tools/check-template.sh OUT` renders projects with default and awkward
-answers and the provider option. Then run `bash OUT/hello-world/tests/run.sh` (application) or
-`bash OUT/provider/greeting-provider/tests/run.sh` (provider) to run a generated suite.
+answers, the provider option and the examples for services. Then run `bash OUT/hello-world/tests/run.sh` (application) or
+`bash OUT/provider/greeting-provider/tests/run.sh` (provider) to run a generated suite. The projects with an example are below `OUT/services/`.
 
 ## License
 

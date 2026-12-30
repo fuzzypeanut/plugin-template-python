@@ -25,6 +25,18 @@ export interface MountContext {
   }
   /** A one-shot contextual action this application contributed and the member chose. The values are untrusted input. */
   action?: Readonly<{handler: string; values: Readonly<Record<string, string>>}>
+  /**
+   * Other applications that provide an interface this application consumes, with this member's own access. Absent when
+   * the platform does not offer it, and in a dialog of another application. See contracts/services/v1.md, "In the
+   * member's browser".
+   */
+  services?: {
+    /** The providers of an interface that this application consumes, for this member, read now. */
+    providers(interfaceId: string, major: number): Promise<{pluginId: string; name: string; version: string}[]>
+    /** One operation that the interface marks for browsers. Names a plugin, never an address. */
+    request(pluginId: string, interfaceId: string, major: number, path: string,
+      options?: RequestInit & {maxBytes?: number}): Promise<Response>
+  }
   /** Aborted when the module is unmounted. Attach all work to it. */
   signal: AbortSignal
   /** Same-origin JSON request to this plugin's own API, relative to `route`. Throws {status, code} on failure. */

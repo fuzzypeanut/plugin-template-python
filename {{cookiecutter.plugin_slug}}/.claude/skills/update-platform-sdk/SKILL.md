@@ -14,6 +14,7 @@ Everything taken from the platform repository moves together, pinned to one comm
 | Python SDK | `backend/pyproject.toml` (`[tool.uv.sources]`, `rev = "<commit>"`) and `backend/uv.lock` |
 | Suite manifest | `compat/suite.json` (`platform.commit`, the same commit) |
 | Manifest schema | `contracts/plugin-manifest.schema.json`, recorded in `contracts/README.md` |
+| Interface contracts | `contracts/fp.*.openapi.json`, if the plugin provides or uses an interface (from `contracts/services/`). The Registry accepts only the published bytes. |
 | DB provisioning copy | `tests/fixtures/provision-db.sh` (from `components/deploy/helm/fuzzypeanut/provision-db.sh`) |
 | Mount contract mirror | `web/src/context.ts` (from `components/sdk-typescript/src/index.ts`, `MountContext`) |
 | Contract links | `AGENTS.md` section 2 and the commit it names |

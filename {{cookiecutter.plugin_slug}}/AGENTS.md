@@ -34,6 +34,17 @@ provides the versioned capability `{{ cookiecutter.plugin_id }}.greetings` (decl
 other plugins, and it has no frontend module, so `web/` does not exist. Rename the capability with your
 feature, and treat its contract as public: change it only compatibly, or publish a new major version.
 {%- endif %}
+{%- if cookiecutter.example == "provides-service" %}
+
+It also contains the example of a **provided service**: it implements the platform interface `fp.mail.receiver` on the
+route `mail-receiver`, with two destinations, and makes a record of each email that a mail application delivers
+(`backend/src/fp_plugin_api/mail_receiver.py`). Section 6 has the rules for calls of other plugins.
+{%- elif cookiecutter.example == "uses-service" %}
+
+It also contains the example of a **used service**: an administrator chooses an application that provides
+`fp.mail.receiver`, and a worker sends it test messages by grant (`backend/src/fp_plugin_api/outbox.py`). Section 6 has
+the rules for calls to other plugins.
+{%- endif %}
 
 **Platform compatibility.** `compat/suite.json` pins the platform this plugin is qualified against; keep
 the SDK pin in `backend/pyproject.toml` and `backend/uv.lock` on the same commit. `bash tests/compat.sh`
@@ -45,14 +56,15 @@ involved (`compat/README.md`).
 
 When documents disagree, this order wins:
 
-1. The platform contracts at the commit this plugin pins (`3856585237667eb51fcf155b4a47f934b28a7d50`):
-   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
-   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/authorization/v1.openapi.json)
-   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
-   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/identity/v1.md)
-   - [Application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/ai/v1.md): only when you adopt them
-   - [Settings v1](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/contracts/settings/README.md): server, organization and personal settings, when you add any
-   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/3856585237667eb51fcf155b4a47f934b28a7d50/components/design-system/README.md#public-css-03)
+1. The platform contracts at the commit this plugin pins (`04a33ebc7639f244c99ed717c98a34753685cf39`):
+   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
+   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/authorization/v1.openapi.json)
+   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
+   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/identity/v1.md)
+   - [Application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/ai/v1.md): only when you adopt them
+   - [Calls between applications](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/services/v1.md): when you provide a service to other plugins or use one
+   - [Settings v1](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/settings/README.md): server, organization and personal settings, when you add any
+   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/components/design-system/README.md#public-css-03)
 2. This file.
 3. The code and tests in this repository.
 4. Everything else: blog posts, other plugins, your memory of other frameworks.
@@ -68,6 +80,11 @@ Breaking one of these is a defect even if every test passes.
 - Every application request is authorized through `member()` in `backend/src/fp_plugin_api/auth.py` **before** reading the body,
   touching the database or revealing whether something exists. No route skips it, and there is no debug
   bypass, feature flag or "local mode".
+{%- if cookiecutter.example != "none" %}
+- The one other way in is a call of another plugin, verified with `by_grant()` in
+  `backend/src/fp_plugin_api/services.py`. Its token covers the digest of the body, so the body is read first, within a
+  limit, and used only after the verification.
+{%- endif %}
 - Fail closed. If Authorization is unreachable or answers anything but `allow`, return 403 or 503. Never
   fall back to the unverified token claims.
 - Trust the delegation claims (`sub`, `organization_id`) only after Authorization has allowed that exact
@@ -161,8 +178,12 @@ The deployment controller writes `application.json` when it enrolls the workload
 - Each route registration names exactly one permission. The workload checks that permission against the
   resource `{owner: <plugin id>, type: "platform.route", id: <route id>, capabilityVersion: "1.0.0"}` in
   the caller's organization. `backend/src/fp_plugin_api/plugin.py` holds these values. They must match `plugin.json`.
-- Different permissions need different route registrations with non-overlapping prefixes (for example
-  `/api/v1/plugins/<id>/admin` for an admin permission). See skill `add-permission`.
+- Different permissions need different route registrations with prefixes of their own (for example
+  `/api/v1/plugins/<id>/admin` for an admin permission). One may lie below another; the longest matching prefix decides. See skill `add-permission`.
+- Calls between plugins run only through the platform and the SDK, never to an address of another plugin. A declaration in
+  `plugin.json` gives no right. Without a member, an administrator's grant is needed for one provider, interface,
+  destination and direction. Organization, calling plugin and destination come only from the verified call. The caller
+  keeps its work and repeats it with the same operation ID. The plugin works without any provider. See skill `capabilities`.
 - Per-resource access (sharing a document, group membership) is the plugin's own logic on top. Use the
   Authorization group-membership check for group rules, never a cached group list.
 
@@ -185,8 +206,8 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
 - `id` = `publisher` + `.` + slug. Every owned identifier (permissions, capabilities, resource types,
   events, extension points) starts with `id` + `.`. IDs match `^[a-z0-9]+([.-][a-z0-9]+)+$`, at most 128
   characters. Route, service and contribution keys match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`.
-- Route prefixes start with `/api/v1/plugins/<id>`. No percent-encoding, and no overlap between routes
-  with intersecting methods. List only the methods you serve (GET also implies HEAD).
+- Route prefixes start with `/api/v1/plugins/<id>`. No percent-encoding, and no two routes with
+  the same prefix and a common method. List only the methods you serve (GET also implies HEAD).
 - Every contract, frontend asset and image is bound by `sha256` digest. Images are referenced by
   repository plus digest, never by tag. `tools/package.py` fills the digests from exact build outputs.
   Never type a digest by hand.
@@ -219,7 +240,12 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
 - Accessibility is required: labelled controls, keyboard operation, visible focus, `role="status"` or
   `role="alert"` for messages, no color-only meaning, and reflow at narrow widths.
 - Optional capabilities: use `context.subscribeOptionalCapabilities`. Treat a capability as unavailable
-  until a binding is reported. The feature must work without it.
+  until a binding is reported. The feature must work without it. For an interface with many providers, use
+  `context.services`, which is absent on a platform or in a place that does not offer it.
+{%- if cookiecutter.example == "uses-service" %}
+- One request goes to the platform itself: `POST /api/v1/services/grants`, same origin, to request a grant
+  (`Outbox.svelte`). It only asks. Confirming happens in the Administrative Shell, never on this plugin's page.
+{%- endif %}
 
 ## 10. Repository map and commands
 
@@ -228,6 +254,11 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
 | `backend/src/fp_plugin_api/main.py` | Startup, config, mTLS listener, health, readiness, migrate command, routes |
 | `backend/src/fp_plugin_api/auth.py` | Delegation extraction and the Authorization check (`member`) |
 | `backend/src/fp_plugin_api/greeting.py` | Example feature: handlers and validation |
+{%- if cookiecutter.example == "provides-service" %}
+| `backend/src/fp_plugin_api/mail_receiver.py`, `services.py` | Example of a provided service, and the verification of calls |
+{%- elif cookiecutter.example == "uses-service" %}
+| `backend/src/fp_plugin_api/outbox.py`, `services.py` | Example of a used service with its worker, and the verification of calls |
+{%- endif %}
 | `backend/src/fp_plugin_api/plugin.py` | Plugin ID, route ID, permission and prefix constants (must match `plugin.json`) |
 | `backend/src/fp_plugin_api/fault.py` | Stable error codes and the handler wrapper that maps failures to them |
 | `backend/src/fp_plugin_api/readiness.py`, `migrate.py` | Readiness proof; migration runner |
@@ -240,6 +271,9 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
 | `tests/run.sh` | The full test suite |
 | `compat/`, `tests/compat.sh`, `tests/compat/` | Platform compatibility: suite manifest, harness, regression tests |
 | `tests/service.py` | Service test cases against the running image |
+{%- if cookiecutter.example != "none" %}
+| `tests/services.py` | The same for calls between plugins, with a stand-in for the platform |
+{%- endif %}
 | `tests/fixtures/` | Test-only fixtures: certificates, Authorization stand-in, DB provisioning copy |
 | `tests/install.sh`, `tests/install-browser.mjs` | CI only: install the dry-run release on the pinned platform through the Shells |
 | `tests/withhold.sh`, `tests/withhold-test.sh` | Keeps the administrator's one-time invitation out of the installer's printed output, and its test |
@@ -364,7 +398,7 @@ features nobody asked for. Simplicity never overrides security, correctness or d
 | `add-permission` | A feature needs a permission other than `.use` |
 | `add-migration` | Changing the database schema |
 | `frontend-view` | Building or changing UI in the module |
-| `capabilities` | Providing a capability to, or consuming one from, other plugins |
+| `capabilities` | Providing a service to, or using one of, other plugins, also between servers |
 | `admission-review` | Before a release: check the package against the Registry's admission rules |
 | `release` | Cutting a signed release |
 | `update-platform-sdk` | Moving to a newer platform commit or published SDKs |

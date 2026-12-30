@@ -23,13 +23,22 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import asyncpg
 import uvicorn
+{% if cookiecutter.example != "none" -%}
+from fuzzypeanut_sdk.services import Services
+{% endif -%}
 from starlette.applications import Starlette
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+{% if cookiecutter.example == "provides-service" -%}
+from . import greeting, mail_receiver
+{% elif cookiecutter.example == "uses-service" -%}
+from . import greeting, outbox
+{% else -%}
 from . import greeting
+{% endif -%}
 from .auth import platform_authority
 from .fault import Fault, body, guarded
 from .migrate import load, migrate
@@ -41,13 +50,24 @@ MIGRATIONS = Path("/usr/share/fp-plugin/migrations")
 FIELDS = ["authorizationOrigin", "databaseUrl", "workloadIdentity"]
 
 
-def config(text: str) -> dict[str, str]:
+def config(text: str) -> dict{% if cookiecutter.example == "none" %}[str, str]{% endif %}:
     """application.json, written by the deployment controller when it enrolls this exact workload.
     Its members are camelCase (`databaseUrl`, `authorizationOrigin`, `workloadIdentity`)."""
     value = json.loads(text)
+{%- if cookiecutter.example == "none" %}
     if (not isinstance(value, dict) or sorted(value) != FIELDS
             or not all(isinstance(field, str) for field in value.values())):
         raise ValueError("invalid application.json")
+{%- else %}
+    # The controller adds `services` for a plugin that provides or uses an interface. Without it, the plugin runs and
+    # calls between applications are unavailable.
+    fields = {name: field for name, field in value.items() if name != "services"} if isinstance(value, dict) else {}
+    services = value.get("services", {"origin": ""}) if isinstance(value, dict) else None
+    if (sorted(fields) != FIELDS or not all(isinstance(field, str) for field in fields.values())
+            or not isinstance(services, dict) or list(services) != ["origin"]
+            or not isinstance(services["origin"], str)):
+        raise ValueError("invalid application.json")
+{%- endif %}
     if not value["workloadIdentity"].startswith("fp.workload."):
         raise ValueError("invalid workload identity")
     return value
@@ -81,7 +101,7 @@ async def http_fault(_: Request, error: Exception) -> Response:
     return Fault({404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}.get(status, "UNAVAILABLE")).response()
 
 
-def application(settings: dict[str, str]) -> Starlette:
+def application(settings: dict{% if cookiecutter.example == "none" %}[str, str]{% endif %}) -> Starlette:
     cafile = str(BUNDLE / "gateway-ca.crt")
 
     @contextlib.asynccontextmanager
@@ -91,15 +111,39 @@ def application(settings: dict[str, str]) -> Starlette:
         app.state.authority = platform_authority(settings["authorizationOrigin"], cafile)
         app.state.readiness = readiness_key((BUNDLE / "readiness.pk8").read_bytes())
         app.state.principal = settings["workloadIdentity"]
+{%- if cookiecutter.example != "none" %}
+        app.state.services = Services.from_application(settings, app.state.readiness.sign, cafile=cafile)
+{%- endif %}
+{%- if cookiecutter.example == "uses-service" %}
+        workers = [asyncio.create_task(outbox.work(app.state.db, app.state.services)) for _ in range(outbox.WORKERS)]
+{%- endif %}
         try:
             yield
         finally:
+{%- if cookiecutter.example == "uses-service" %}
+            for worker in workers:
+                worker.cancel()
+            await asyncio.gather(*workers, return_exceptions=True)
+{%- endif %}
             await app.state.db.close()
 
     return Starlette(
         routes=[
             Route(f"{PREFIX}/greeting", greeting.read, methods=["GET"]),
             Route(f"{PREFIX}/greeting", greeting.write, methods=["PUT"]),
+{%- if cookiecutter.example == "provides-service" %}
+            Route(PREFIX + "/mail-records", mail_receiver.records, methods=["GET"]),
+            Route(PREFIX + "/mail-destinations/{destination}", mail_receiver.set_open, methods=["PUT"]),
+            # The offered route: the paths of contracts/fp.mail.receiver-1.0.0.openapi.json below its prefix.
+            Route(PREFIX + "/mail-receiver/destinations", mail_receiver.destinations, methods=["GET"]),
+            Route(PREFIX + "/mail-receiver/destinations/{destination}", mail_receiver.destination, methods=["GET"]),
+            Route(PREFIX + "/mail-receiver/destination", mail_receiver.check, methods=["GET"]),
+            Route(PREFIX + "/mail-receiver/deliveries", mail_receiver.deliver, methods=["POST"]),
+{%- elif cookiecutter.example == "uses-service" %}
+            Route(PREFIX + "/outbox", outbox.overview, methods=["GET"]),
+            Route(PREFIX + "/outbox/{message}", outbox.submit, methods=["PUT"]),
+            Route(PREFIX + "/connection", outbox.connect, methods=["PUT"]),
+{%- endif %}
             Route("/health", guarded(health), methods=["GET"]),
             Route("/.well-known/fp/readiness", guarded(readiness), methods=["POST"]),
         ],

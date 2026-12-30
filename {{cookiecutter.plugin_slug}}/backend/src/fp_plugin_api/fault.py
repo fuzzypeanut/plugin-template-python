@@ -43,12 +43,12 @@ def guarded(handler: Callable[[Request], Awaitable[Response]]) -> Callable[[Requ
     return run
 
 
-async def body(request: Request) -> bytes:
-    """Read at most MAX_BODY bytes of request body."""
+async def body(request: Request, limit: int = MAX_BODY) -> bytes:
+    """Read at most `limit` bytes of request body."""
     data = bytearray()
     async for chunk in request.stream():
         data += chunk
-        if len(data) > MAX_BODY:
+        if len(data) > limit:
             raise Fault("PAYLOAD_TOO_LARGE")
     return bytes(data)
 

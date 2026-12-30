@@ -29,6 +29,16 @@ def test_config_refuses_any_other_shape(text):
         config(text)
 
 
+{% if cookiecutter.example != "none" -%}
+def test_config_accepts_the_services_entry_and_nothing_else_in_it():
+    known = {**CONTROLLER, "services": {"origin": "https://gateway:8445"}}
+    assert config(json.dumps(known)) == known
+    for services in ({}, {"origin": 1}, {"origin": "https://gateway:8445", "extra": "x"}, "https://gateway:8445", None):
+        with pytest.raises(ValueError, match=r"invalid application\.json"):
+            config(json.dumps({**CONTROLLER, "services": services}))
+
+
+{% endif -%}
 def test_config_refuses_a_non_workload_identity():
     with pytest.raises(ValueError, match="invalid workload identity"):
         config(json.dumps({**CONTROLLER, "workloadIdentity": "fp.user.abc"}))

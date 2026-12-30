@@ -22,10 +22,10 @@ FIXTURES = Path("/fixtures")
 ALICE, BOB = "6f1c2b9e-0d4a-4c1e-9a57-3b8e2d7f4a10", "a4e9d3c2-7b1f-4e8a-b6d5-1c0f9e8a7b21"
 
 
-def token(subject, organization, decision="allow"):
+def token(subject, organization, decision="allow", route="api"):
     def part(value):
         return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip("=")
-    return f"{part({'alg': 'EdDSA'})}.{part({'sub': subject, 'organization_id': organization, 'fixture': decision})}.fixture"
+    return f"{part({'alg': 'EdDSA'})}.{part({'sub': subject, 'organization_id': organization, 'fixture': decision, 'fixture_route': route})}.fixture"
 
 
 def context(client_certificate=True):

@@ -24,6 +24,18 @@
         },
         "route": "api"
       }
+{%- if cookiecutter.example == "provides-service" %},
+      {
+        "id": "{{ cookiecutter.plugin_id }}.mail-receiver",
+        "version": "1.0.0",
+        "interface": "fp.mail.receiver",
+        "contract": {
+          "path": "/contracts/fp.mail.receiver-1.0.0.openapi.json",
+          "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "route": "mail-receiver"
+      }
+{%- endif %}
     ],
     "consumed": []
   },
@@ -36,8 +48,38 @@
   },
   "dependencies": [],
   "capabilities": {
+{%- if cookiecutter.example == "provides-service" %}
+    "provided": [
+      {
+        "id": "{{ cookiecutter.plugin_id }}.mail-receiver",
+        "version": "1.0.0",
+        "interface": "fp.mail.receiver",
+        "contract": {
+          "path": "/contracts/fp.mail.receiver-1.0.0.openapi.json",
+          "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "route": "mail-receiver"
+      }
+    ],
+{%- else %}
     "provided": [],
+{%- endif %}
+{%- if cookiecutter.example == "uses-service" %}
+    "consumed": [
+      {
+        "id": "fp.mail.receiver",
+        "range": ">=1.0.0 <2.0.0",
+        "providers": "many",
+        "optional": true,
+        "contract": {
+          "path": "/contracts/fp.mail.receiver-1.0.0.openapi.json",
+          "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    ]
+{%- else %}
     "consumed": []
+{%- endif %}
   },
 {%- endif %}
   "permissions": {
@@ -69,13 +111,13 @@
       },
       "resources": {
         "cpuMillis": 250,
-        "memoryMiB": 64
+        "memoryMiB": {% if cookiecutter.example == "provides-service" %}128{% else %}64{% endif %}
       },
       "storage": {
         "database": true
       },
       "migration": {
-        "targetRevision": "0001",
+        "targetRevision": "{% if cookiecutter.example == "none" %}0001{% else %}0002{% endif %}",
         "mode": "expand"
       }
     }
@@ -102,6 +144,19 @@
         },
         "permission": "{{ cookiecutter.plugin_id }}.use"
       }
+{%- if cookiecutter.example == "provides-service" %},
+      {
+        "id": "mail-receiver",
+        "prefix": "/api/v1/plugins/{{ cookiecutter.plugin_id }}/mail-receiver",
+        "service": "api",
+        "methods": ["GET", "POST"],
+        "contract": {
+          "path": "/contracts/fp.mail.receiver-1.0.0.openapi.json",
+          "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "permission": "{{ cookiecutter.plugin_id }}.use"
+      }
+{%- endif %}
     ],
     "resourceTypes": []
   },

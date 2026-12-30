@@ -58,11 +58,12 @@ def claims(token: str) -> Member:
     return Member(organization, subject)
 
 
-async def member(authority: Authority, headers: Headers) -> Member:
-    """Verify the delegation with the platform and return the member it authorizes."""
+async def member(authority: Authority, headers: Headers, route: str = ROUTE) -> Member:
+    """Verify the delegation with the platform and return the member it authorizes.
+    `route` is the ID of the route registration in plugin.json that the handler is mounted under."""
     token = proof(headers)
     who = claims(token)
-    resource = ResourceReference(organizationId=who.organization, owner=PLUGIN, type="platform.route", id=ROUTE,
+    resource = ResourceReference(organizationId=who.organization, owner=PLUGIN, type="platform.route", id=route,
                                  capabilityVersion="1.0.0")
     if not await authority(token, PERMISSION, resource):
         raise Fault("FORBIDDEN")

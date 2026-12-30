@@ -19,8 +19,9 @@ command output). Do not mark an item passed without checking it.
 | Code | Check here |
 | --- | --- |
 | NAMESPACE_VIOLATION / DUPLICATE_ID | `id` is `<publisher>.<slug>`; every permission, capability, resource type, event and setting ID starts with `id.`; no duplicate route, service, permission, capability or setting IDs |
-| ROUTE_CONFLICT | every prefix starts with `/api/v1/plugins/<id>`; no two routes overlap for intersecting methods; no percent-encoding |
+| ROUTE_CONFLICT | every prefix starts with `/api/v1/plugins/<id>`; no two routes have the same prefix and a common method (one may lie below another of this plugin, and the longest prefix decides); no percent-encoding |
 | REFERENCE_UNKNOWN / CONTRACT_MISMATCH | each route's `service` exists; each route's `permission` is defined and requested; each provided capability names an existing route; every contract path is a file `tools/package.py` ships; `frontend.entrypoint` is among `frontend.assets` |
+| INTERFACE_UNKNOWN / CONTRACT_MISMATCH / INVALID_MANIFEST | each `interface`, and each consumed ID below `fp.` with `providers`, is an interface of the pinned platform; its contract is the published file byte for byte and `version` is published; `many` has `"optional": true`; `returnRoute` has `providers`, names a route of this plugin, and the interface has return operations; no two capabilities offer the same interface and major version |
 | ARTIFACT_MISMATCH | digests come only from `tools/package.py`; the image is referenced by digest; `verify` passes |
 | SIGNATURE_INVALID / PUBLISHER_UNTRUSTED | `integrity.keyId` names your publisher key; operators were given the matching public key for the `publisher` namespace |
 | GRANT_REQUIRED | every newly requested permission is called out in release notes (operators must re-approve) |
@@ -31,11 +32,15 @@ command output). Do not mark an item passed without checking it.
 
 ## Code rules (AGENTS.md section 3)
 
-- Every handler begins with `member`; no route bypasses it (read every `Route` in
-  `backend/src/fp_plugin_api/main.py`).
+- Every handler begins with `member`, or with `by_grant` for a call of another plugin; no route bypasses it (read every
+  `Route` in `backend/src/fp_plugin_api/main.py`).
+- A call of another plugin takes organization, plugin and destination only from the verified call, asks `still_allowed`
+  before a lasting effect, and gives a repeated operation ID one effect.
+- The plugin starts and stays healthy without any provider of what it consumes.
 - Every SQL statement is scoped by organization (and subject for personal data).
 - No secrets, tokens or member content in logs or error bodies.
-- No outbound network calls beyond Authorization and PostgreSQL unless an egress profile is declared.
+- No outbound network calls beyond Authorization, PostgreSQL and the platform's private endpoint for calls between
+  applications (only through the SDK) unless an egress profile is declared.
 - The frontend uses only `context.request`, cleans up on unmount, and emits only `dist/main.js`.
 - `plugin.json` `license` matches `LICENSE`; `bash tools/licenses.sh` passes.
 

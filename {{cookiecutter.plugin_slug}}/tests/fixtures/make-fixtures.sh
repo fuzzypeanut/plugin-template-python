@@ -21,6 +21,7 @@ issue() { # name host usage
 issue postgres postgres serverAuth
 issue plugin plugin serverAuth
 issue authorization authorization serverAuth
+issue gateway gateway serverAuth
 issue client test-client clientAuth
 openssl genpkey -algorithm ed25519 -outform DER -out readiness.pk8
 openssl pkey -inform DER -in readiness.pk8 -pubout -out readiness.pub
@@ -36,8 +37,11 @@ cp plugin.crt workload/tls.crt
 cp plugin.key workload/tls.key
 cp ca.crt workload/gateway-ca.crt
 cp readiness.pk8 workload/readiness.pk8
-printf '{"databaseUrl":"postgres://fp_plugin_r:%s@postgres:5432/fp_plugin","authorizationOrigin":"https://authorization:8443/","workloadIdentity":"%s"}\n' \
-    "$(cat runtime-password)" "$identity" >workload/application.json
+# The controller adds the services entry only for a plugin that provides or uses an interface.
+services=
+if [ "${FIXTURE_SERVICES:-0}" = 1 ]; then services=',"services":{"origin":"https://gateway:8445"}'; fi
+printf '{"databaseUrl":"postgres://fp_plugin_r:%s@postgres:5432/fp_plugin","authorizationOrigin":"https://authorization:8443/","workloadIdentity":"%s"%s}\n' \
+    "$(cat runtime-password)" "$identity" "$services" >workload/application.json
 printf '%s\n' "$identity" >workload-identity
 rm ca.key
 chown -R 999:999 "$out"

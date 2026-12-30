@@ -56,7 +56,7 @@ fi
 
 step "Service test fixtures"
 mkdir "$run/fixtures"
-docker run --rm --network none -v "$run/fixtures:/fixtures" -v "$PWD/tests/fixtures:/tests:ro" \
+docker run --rm --network none{% if cookiecutter.example != "none" %} -e FIXTURE_SERVICES=1{% endif %} -v "$run/fixtures:/fixtures" -v "$PWD/tests/fixtures:/tests:ro" \
     --entrypoint sh "$python" /tests/make-fixtures.sh
 docker network create ${FP_TEST_SUBNET:+--subnet "$FP_TEST_SUBNET"} "$project" >/dev/null
 docker run -d --name "$project-postgres" --network "$project" --network-alias postgres \
@@ -70,8 +70,8 @@ done
 docker exec -e PGUSER=postgres "$project-postgres" \
     sh /tests/provision-db.sh plugin /fixtures/migration-password /fixtures/runtime-password application >/dev/null
 echo "PASS PostgreSQL provisioned with separate migration and runtime roles, as the platform does"
-docker run -d --name "$project-authorization" --network "$project" --network-alias authorization --user 999:999 \
-    -e FIXTURE_PLUGIN_ID="$plugin_id" -v "$run/fixtures:/fixtures:ro" -v "$PWD/tests/fixtures:/tests:ro" \
+docker run -d --name "$project-authorization" --network "$project" --network-alias authorization{% if cookiecutter.example != "none" %} --network-alias gateway{% endif %} --user 999:999 \
+    -e FIXTURE_PLUGIN_ID="$plugin_id"{% if cookiecutter.example != "none" %} -e FIXTURE_SERVICES=1{% endif %}{% if cookiecutter.example == "provides-service" %} -e FIXTURE_ROUTES=api,mail-receiver{% endif %} -v "$run/fixtures:/fixtures:ro" -v "$PWD/tests/fixtures:/tests:ro" \
     "$python" python -B /tests/authorization.py >/dev/null
 
 step "Migrations"
@@ -108,7 +108,29 @@ for statement in "CREATE TABLE intruder (id int)" "DROP TABLE greeting"; do
     if runtime_sql "$statement"; then echo "FAIL the runtime role could run: $statement"; exit 1; fi
 done
 echo "PASS the runtime role can use data but cannot change the schema"
-
+{% if cookiecutter.example != "none" %}
+step "Calls between applications"
+# These cases use the stand-in of tests/fixtures/authorization.py for the platform.
+services() {
+    docker run --rm --network "$project" --user 999:999 -e FP_PLUGIN_ID="$plugin_id" \
+        -v "$run/fixtures:/fixtures:ro" -v "$PWD/tests:/tests:ro" "$python" python -B /tests/services.py "$@"
+}
+{% if cookiecutter.example == "provides-service" -%}
+services destinations deliveries refused
+# A grant that ends while a delivery waits for the database must leave nothing behind.
+runtime_sql "BEGIN; LOCK TABLE mail_destination IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(8); COMMIT" &
+held=$!
+sleep 1
+services withdrawn
+wait "$held"
+docker restart "$project-plugin" >/dev/null
+services delivered
+{% else -%}
+services outbox
+docker restart "$project-plugin" >/dev/null
+services sent
+{% endif -%}
+{% endif %}
 step "Package"
 keys="$run/keys"
 mkdir "$keys"

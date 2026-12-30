@@ -5,6 +5,10 @@ binds routes, permissions and delegations to them."""
 PLUGIN = "{{ cookiecutter.plugin_id }}"
 # The one route registration in plugin.json (`registrations.routes[].id`).
 ROUTE = "api"
+{%- if cookiecutter.example == "provides-service" %}
+# The route on which other applications reach this plugin (`capabilities.provided[].route` in plugin.json).
+RECEIVER_ROUTE = "mail-receiver"
+{%- endif %}
 # The permission that route requires (`registrations.routes[].permission`).
 PERMISSION = "{{ cookiecutter.plugin_id }}.use"
 # Every request path this plugin serves starts with this prefix.
