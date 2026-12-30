@@ -7,10 +7,10 @@ bc5d576f3b7c77fe113c3abdbafd31fe2c4ceb28ea685ca83b69beaf153cbba1  {{cookiecutter
 22b09303edcdd21f58903b1023466cba21e1fc23c31b69898acec64b5cad1670  {{cookiecutter.plugin_slug}}/.claude/skills/capabilities/SKILL.md
 335a28efb7ff6a4d407ca9a17413003d58bb2d57749072df3905b0dfbb56d8b2  {{cookiecutter.plugin_slug}}/.claude/skills/frontend-view/SKILL.md
 b623ec44ba7f08f36619bbf5b7758e2f8ca1b94e05cfbedd00df32e6f238cd44  {{cookiecutter.plugin_slug}}/.claude/skills/release/SKILL.md
-dbac77863d1b6989a6d69537826ed3c63b4e683ecd80270789244e8ef35c6199  {{cookiecutter.plugin_slug}}/compat/suite.json
+ae193ef973e5f152693ccd7c414d0390ca40fef31020f8aa2dab04cc6a2c168d  {{cookiecutter.plugin_slug}}/compat/suite.json
 6897500a4232826a72a31de02be13d9682615ed5a6a82a556b486e28083af351  {{cookiecutter.plugin_slug}}/contracts/fp.mail.receiver-1.0.0.openapi.json
 c73f7062a0906e79e4e956375bfbf80c0c431269af194d919eb9976551b3e1b2  {{cookiecutter.plugin_slug}}/contracts/plugin-manifest.schema.json
-2b70caf69bdbc2191f52b3a2cd2cecff4c538e63b7961d05ccc5813f0a15db50  {{cookiecutter.plugin_slug}}/contracts/README.md
+4bc16381e0f611e34a987d4519a5a119cba15622d6bde2329bb287fb06d4d5b9  {{cookiecutter.plugin_slug}}/contracts/README.md
 6b108858ed424cbe069c90b6c479c3803934c7ea691ddf095e171f2e8cb3ef65  {{cookiecutter.plugin_slug}}/CONTRIBUTING.md
 627afa789a955ce5bbfbe031a222fad1ff6534e5bc0006ac4fd1c569507d8c39  {{cookiecutter.plugin_slug}}/.github/workflows/ci.yml
 967c765127697b342bff9b48103996ac138add35f56acdcfe63283c434625eef  {{cookiecutter.plugin_slug}}/.github/workflows/compat.yml
@@ -24,7 +24,7 @@ bccdec59c085845ccf15da278dc6e518fc43519fc4e0df224e5bf93813bd1c4a  {{cookiecutter
 ced05c08bdf317f2a3b17dcfea62f955e77be29e76448984de8c821aa561ddcb  {{cookiecutter.plugin_slug}}/tests/compat/README.md
 2f9c842ebec207eb373d772aff33d81a8f38dd1156b4d71ef77dbc5ae9d762fe  {{cookiecutter.plugin_slug}}/tests/fixtures/authorization.py
 652e3f52e4c6bf1299f507ff2145da09c7b1e29c6259e0fd5722312de7a1391b  {{cookiecutter.plugin_slug}}/tests/fixtures/make-fixtures.sh
-49b81489a26dd6bbe761c56cecae1954f2228f4636c1b03c65cc0b7f895ca267  {{cookiecutter.plugin_slug}}/tests/fixtures/provision-db.sh
+ccee6ac506f08a83ecc36371be7f9c9fcf18aca1ef0cad991f12cd6d47716b60  {{cookiecutter.plugin_slug}}/tests/fixtures/provision-db.sh
 fbea00cfd509a0693d728969781da5bf45c26dc8ea50c732a113e5da58b78559  {{cookiecutter.plugin_slug}}/tests/fixtures/requirements.lock
 1f24d5211c820f7b910bf15017ad0434d5bbc56799e8df8a8aac26494466cbbb  {{cookiecutter.plugin_slug}}/tests/fixtures/validate-manifest-cases.py
 19c4e02e98c5deb2790650d492e1b7912225925c6253310ca73f7f413f497f8f  {{cookiecutter.plugin_slug}}/tests/fixtures/validate-manifest.py
