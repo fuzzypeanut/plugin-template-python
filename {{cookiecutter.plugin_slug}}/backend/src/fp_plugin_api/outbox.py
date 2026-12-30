@@ -14,6 +14,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import re
 import uuid
 from dataclasses import dataclass
 
@@ -32,6 +33,7 @@ IDLE_SECONDS = 2
 # Longer than one call can take, so that a second worker never repeats a call that still runs.
 CLAIM_SECONDS = 60
 MAX_PAUSE_SECONDS = 86400
+CODE = re.compile(r"[A-Z][A-Z_]{0,63}")  # As in the contract. PostgreSQL could not store every text.
 log = logging.getLogger("fp_plugin_api")
 
 
@@ -59,7 +61,7 @@ def outcome(message: uuid.UUID, status: int, value: object) -> tuple[str, str | 
     """The new state and code for an answer of the provider."""
     value = value if isinstance(value, dict) else {}
     code = value.get("code")
-    code = code if isinstance(code, str) and code.isascii() and len(code) <= 64 else "UNEXPECTED_ANSWER"
+    code = code if isinstance(code, str) and CODE.fullmatch(code) else "UNEXPECTED_ANSWER"
     if status == 200 and value.get("deliveryId") == str(message) and value.get("disposition") in (
             "accepted", "already-accepted"):
         return "accepted", None

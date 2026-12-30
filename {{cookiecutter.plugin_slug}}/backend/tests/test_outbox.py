@@ -60,5 +60,5 @@ def test_the_provider_can_ask_for_a_longer_pause():
 
 
 def test_a_code_from_outside_is_bounded():
-    assert outcome(ROW["id"], 503, {"code": "x" * 65}) == ("queued", "UNEXPECTED_ANSWER")
-    assert outcome(ROW["id"], 503, []) == ("queued", "UNEXPECTED_ANSWER")
+    for value in ({"code": "X" * 65}, {"code": "A" + chr(0)}, {"code": "BUSY\n"}, {"code": ""}, []):
+        assert outcome(ROW["id"], 503, value) == ("queued", "UNEXPECTED_ANSWER")
