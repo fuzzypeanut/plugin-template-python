@@ -30,6 +30,9 @@ example.LIMITS["acceptsAttachments"] = True
 # More than the example, so that a slow mode for one destination leaves room for the other. The manifest has the memory.
 SLOTS = asyncio.Semaphore(8)
 RANGE = 2097152
+# The operations of a mail application's submission capability that a test can ask for.
+ACTIONS = {"send": ("POST", "/messages"), "state": ("GET", "/messages/{}"), "cancel": ("POST", "/messages/{}/cancel"),
+           "resubmit": ("POST", "/messages/{}/resubmit")}
 CLAIM_SECONDS = 120
 log = logging.getLogger("fp_plugin_api")
 
@@ -123,9 +126,10 @@ async def deliver(request: Request) -> Response:
             """INSERT INTO test_attempt (organization, id, caller, grant_id, destination, mode)
                VALUES ($1, $2, $3, $4, $5, $6)""", call.organization_id, attempt, call.caller_plugin_id,
             uuid.UUID(call.grant.grant_id), call.grant.destination_id, config["mode"])
-        delivery, outcome = None, "FAILED"
+        delivery, conversation, outcome = None, None, "FAILED"
         try:
             delivery = example.parse(data)
+            conversation = await sent_before(db, call, delivery, data)
             answer, outcome = await handle(request, call, delivery, data, config)
             return answer
         except example.Refusal as refusal:
@@ -133,8 +137,22 @@ async def deliver(request: Request) -> Response:
             return refusal.response()
         finally:
             await db.execute(
-                "UPDATE test_attempt SET delivery = $3, outcome = $4 WHERE organization = $1 AND id = $2",
-                call.organization_id, attempt, delivery.id if delivery else None, outcome)
+                """UPDATE test_attempt SET delivery = $3, outcome = $4, conversation = $5
+                   WHERE organization = $1 AND id = $2""",
+                call.organization_id, attempt, delivery.id if delivery else None, outcome, conversation)
+
+
+async def sent_before(db, call, delivery, data: bytes) -> uuid.UUID | None:
+    """The conversation of this delivery, if this receiver sent a message in it from the same address through the same
+    application. The correlation alone is a hint that a stranger can write, so the address must fit too."""
+    envelope = json.loads(data).get("envelope")
+    address = envelope.get("routedAddress") if isinstance(envelope, dict) else None
+    if delivery.correlation is None or not isinstance(address, str):
+        return None
+    return await db.fetchval(
+        """SELECT conversation FROM test_message WHERE organization = $1 AND provider = $2
+           AND conversation::text = lower($3) AND lower(address) = lower($4) LIMIT 1""",
+        call.organization_id, call.caller_plugin_id, delivery.correlation, example.clean(address))
 
 
 async def handle(request: Request, call, delivery, data: bytes, config: dict) -> tuple[Response, str]:
@@ -263,12 +281,71 @@ async def set_mode(request: Request) -> Response:
     return JSONResponse(value)
 
 
+def transmit(services: Services, grant: str, operation: str, action: str, content: dict) -> tuple[dict, str | None]:
+    """One request to the mail application, and never a repeat: that is for the test to decide. The result, and for a
+    new message the sender address."""
+    def result(answer) -> dict:
+        try:
+            return {"status": answer.status, "body": answer.json()}
+        except ValueError:
+            return {"status": answer.status, "body": None}
+    address = None
+    try:
+        if action == "send":
+            state = result(services.call(grant, "GET", "/destination"))
+            if state["status"] != 200 or not isinstance(state["body"], dict):
+                return state, None
+            address = state["body"].get("address")
+        method, path = ACTIONS[action]
+        answer = services.call(
+            grant, method, path.format(operation), content_type="application/json" if method == "POST" else None,
+            body=json.dumps({**content, **({"operationId": operation} if action == "send" else {})}).encode()
+            if method == "POST" else b"")
+        return result(answer), address
+    except ServiceError as error:
+        return {"class": error.kind, "code": error.code}, address
+
+
+@guarded
+async def message(request: Request) -> Response:
+    """Send a message through a mail application, or ask about one, cancel it or send it again. The operationId is in
+    the path and the grant in the body, so a test can repeat a request exactly."""
+    organization, state = await tester(request), request.app.state
+    value = strict_object(await body(request, 65536), "grantId", "action", "content")
+    try:
+        operation, grant = uuid.UUID(request.path_params["operation"]), uuid.UUID(value["grantId"])
+    except (ValueError, AttributeError, TypeError):
+        raise Fault("INVALID_REQUEST") from None
+    if value["action"] not in ACTIONS or not isinstance(value["content"], dict):
+        raise Fault("INVALID_REQUEST")
+    try:
+        provider = (await asyncio.to_thread(state.services.grant_states, [str(grant)])).grants[0].provider
+    except ServiceError as error:
+        return JSONResponse({"class": error.kind, "code": error.code})
+    result, address = await asyncio.to_thread(
+        transmit, state.services, str(grant), str(operation), value["action"], value["content"])
+    answer = result.get("body")
+    try:
+        conversation = uuid.UUID(answer["conversationId"])
+    except (KeyError, TypeError, ValueError, AttributeError):
+        conversation = None
+    await state.db.execute(
+        """INSERT INTO test_message (organization, operation, grant_id, provider, address, conversation, result)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+           ON CONFLICT (organization, operation) DO UPDATE SET requests = test_message.requests + 1,
+               grant_id = EXCLUDED.grant_id, provider = COALESCE(EXCLUDED.provider, test_message.provider),
+               address = COALESCE(EXCLUDED.address, test_message.address),
+               conversation = COALESCE(EXCLUDED.conversation, test_message.conversation), result = EXCLUDED.result""",
+        organization, operation, grant, provider, address, conversation, json.dumps(result))
+    return JSONResponse(result)
+
+
 @guarded
 async def report(request: Request) -> Response:
     """Everything a test needs to prove one effect for each delivery: IDs, counts and digests, no content."""
     organization, db = await tester(request), request.app.state.db
     attempts = await db.fetch(
-        """SELECT delivery, caller, grant_id, destination, mode, outcome FROM test_attempt
+        """SELECT delivery, caller, grant_id, destination, mode, outcome, conversation FROM test_attempt
            WHERE organization = $1 ORDER BY at, id LIMIT 5000""", organization)
     stored = await db.fetch(
         """SELECT d.delivery, d.caller, d.route, d.message, d.test, d.record, r.destination FROM mail_delivery d
@@ -277,10 +354,16 @@ async def report(request: Request) -> Response:
     parts = await db.fetch(
         """SELECT caller, delivery, part, state, code, size, sha256, expected FROM test_part
            WHERE organization = $1 ORDER BY delivery, part LIMIT 5000""", organization)
+    sent = await db.fetch(
+        """SELECT operation, provider, grant_id, conversation, requests, result->>'status' AS http,
+                  result->'body'->>'status' AS status, coalesce(result->>'code', result->'body'->>'code') AS code
+           FROM test_message WHERE organization = $1 ORDER BY operation LIMIT 5000""", organization)
 
     def text(value: object) -> object:
         return str(value) if isinstance(value, uuid.UUID) else value
     names = {"delivery": "deliveryId", "route": "routeId", "message": "messageId", "record": "reference",
-             "grant_id": "grantId", "part": "partId", "expected": "expectedSha256"}
+             "grant_id": "grantId", "part": "partId", "expected": "expectedSha256", "operation": "operationId",
+             "conversation": "conversationId", "http": "httpStatus"}
     return JSONResponse({title: [{names.get(key, key): text(item) for key, item in row.items()} for row in rows]
-                         for title, rows in (("attempts", attempts), ("deliveries", stored), ("parts", parts))})
+                         for title, rows in (("attempts", attempts), ("deliveries", stored), ("parts", parts),
+                                            ("messages", sent))})

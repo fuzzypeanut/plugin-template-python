@@ -115,7 +115,46 @@ def receiver():
     expect("parts are read back in ranges also after a 503, an empty one is left out and a missing one is named", parts, {
         "a1": ("read", None, 5, hashlib.sha256(b"Hello").hexdigest()), "html": ("failed", "STATUS_404", None, None),
         "text": ("read", None, 3000000, hashlib.sha256(text.encode()).hexdigest())})
+    sends()
     mode("busy", destination="engineering", seconds=3)
+
+
+def sends():
+    grant, operation, conversation = (str(uuid.uuid4()) for _ in range(3))
+    platform("POST", "/fixture/script", {"grants": {grant: {
+        "state": "valid", "revision": 1, "consumer": PREFIX.rsplit("/", 1)[1], "provider": "org.example.mail",
+        "interface": "org.example.mail.submission", "major": 1, "destinationId": "desk", "directions": ["call"]}}})
+    sender = {"status": 200, "body": {"availability": "available", "address": "Support@example.test"}}
+    queued = {"status": 200, "body": {"operationId": operation, "status": "queued", "conversationId": conversation}}
+    content = {"to": [{"address": "customer@example.test"}], "subject": "Answer", "text": "Hello", "automatic": False}
+
+    def ask(action="send", name=operation, using=grant, **changes):
+        return tester("PUT", "/messages/" + name, {"grantId": using, "action": action, "content": content, **changes})
+
+    def answers(*values):
+        platform("POST", "/fixture/script", {"answers": list(values)})
+    expect("sending needs the permission of the tests",
+           tester("PUT", "/messages/" + operation, {"grantId": grant, "action": "send", "content": {}}, route="api")[0], 403)
+    expect("an unknown action is refused", ask("other")[0], 400)
+    answers(sender, {"drop": True})
+    expect("a lost answer is unknown", ask(), (200, {"class": "unknown", "code": "OUTCOME_UNKNOWN"}))
+    answers(sender, queued)
+    expect("the repeat has the answer of the mail application", ask(), (200, queued))
+    seen = [item for item in platform("GET", "/fixture/requests")["requests"] if item["operation"] == "/messages"]
+    expect("both requests were the same message", [item["body"] for item in seen], [{**content, "operationId": operation}] * 2)
+    answers({"status": 200, "body": {**queued["body"], "status": "relayed"}})
+    expect("the state", ask("state", content={})[1]["body"]["status"], "relayed")
+    answers({"status": 409, "body": {"code": "ALREADY_SENDING"}})
+    expect("cancel", ask("cancel", content={}), (200, {"status": 409, "body": {"code": "ALREADY_SENDING"}}))
+    expect("a grant that nobody knows", ask(using=str(uuid.uuid4()), name=str(uuid.uuid4()))[1]["class"], "refused")
+    row = next(item for item in tester("GET", "/report")[1]["messages"] if item["operationId"] == operation)
+    expect("the report names the message", (row["requests"], row["conversationId"], row["code"]),
+           (4, conversation, "ALREADY_SENDING"))
+    for label, changes, known in (("belongs to the conversation", {}, conversation),
+                                  ("to another address does not", {"envelope": {"routedAddress": "sales@example.test"}}, None)):
+        reply = message(correlation=conversation, **changes)
+        send(reply)
+        expect("an answer " + label, report(reply["deliveryId"])["attempts"][0]["conversationId"], known)
 
 
 def kept():

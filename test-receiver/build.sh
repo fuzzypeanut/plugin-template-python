@@ -3,7 +3,7 @@
 # with faults that a test chooses at run time. See README.md beside this file.
 #
 # Usage: bash test-receiver/build.sh --out DIR [--plugin-id ID] [--name NAME] [--prefix PREFIX] [--registry HOST/PATH]
-#                                    [--sdk-repository PATH] [--keys DIR] [--source-only]
+#                                    [--sdk-repository PATH] [--keys DIR] [--submission FILE] [--source-only]
 #   --out             a new or empty directory. Gets project/, package/, keys/ and receiver.json.
 #   --plugin-id       default org.example.projectthingy-test. Use another one for a second receiver.
 #   --name            default "ProjectThingy Test"
@@ -13,16 +13,18 @@
 #   --sdk-repository  a local clone of the platform that has the pinned SDK commit, while that commit is not on GitHub
 #   --keys            the keys/ directory of an earlier run: sign with the same key pair. Two receivers of one publisher
 #                     need this, because a publisher's key ID stands for one key.
+#   --submission      the contract file of a mail application's submission capability, so that the receiver can also send.
+#                     The manifest then uses that capability. Without it only receiving works.
 #   --source-only     only make project/, for its own tests (bash DIR/project/tests/run.sh)
 # It removes nothing that it did not create, and starts only containers that end by themselves.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 python=python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
-out='' plugin=org.example.projectthingy-test name='ProjectThingy Test' prefix=fp-test-receiver registry='' sdk='' keys='' source=0
+out='' plugin=org.example.projectthingy-test name='ProjectThingy Test' prefix=fp-test-receiver registry='' sdk='' keys='' submission='' source=0
 while (($#)); do
     case $1 in
         --out) out=$2 ;; --plugin-id) plugin=$2 ;; --name) name=$2 ;; --prefix) prefix=$2 ;;
-        --registry) registry=$2 ;; --sdk-repository) sdk=$2 ;; --keys) keys=$2 ;;
+        --registry) registry=$2 ;; --sdk-repository) sdk=$2 ;; --keys) keys=$2 ;; --submission) submission=$2 ;;
         --source-only) source=1; shift; continue ;;
         *) echo "ERROR: unknown argument $1" >&2; exit 2 ;;
     esac
@@ -35,6 +37,7 @@ mkdir -p "$out"
 out=$(cd "$out" && pwd)
 [[ -z "$(ls -A "$out")" ]] || { echo "ERROR: $out is not empty" >&2; exit 2; }
 [[ -z "$keys" ]] || keys=$(cd "$keys" && pwd)
+[[ -z "$submission" ]] || submission=$(realpath -e "$submission")
 slug=${plugin##*.} publisher=${plugin%.*}
 image=$prefix-$slug
 repository=${registry:-localhost/test}/$image
@@ -46,8 +49,9 @@ docker run "${as_me[@]}" -v "$here/..:/template:ro" -v "$out:/out" -w /out "$pyt
 ' sh plugin_name="$name" plugin_slug="$slug" publisher="$publisher" \
     description="TEST ONLY: receives email for tests, with faults on request"
 mv "$out/$slug" "$out/project"
-docker run "${as_me[@]}" --network none -v "$here:/receiver:ro" -v "$out/project:/project" "$python" \
-    python /receiver/overlay.py /project "$repository"
+docker run "${as_me[@]}" --network none -v "$here:/receiver:ro" -v "$out/project:/project" \
+    ${submission:+-v "$submission:/submission.json:ro"} "$python" \
+    python /receiver/overlay.py /project "$repository" ${submission:+/submission.json}
 if [[ -n "$sdk" ]]; then
     commit=$(sed -n 's/.*rev = "\([0-9a-f]\{40\}\)".*/\1/p' "$out/project/backend/pyproject.toml")
     git init -q --bare "$out/project/sdk.git"
@@ -102,6 +106,7 @@ value = {
     "interface": {"id": offer["interface"], "version": offer["version"], "capabilityId": offer["id"],
                   "route": offer["route"], "contractDigest": offer["contract"]["digest"]},
     "destinations": ["engineering", "support"],
+    "uses": [item["id"] for item in manifest["capabilities"]["consumed"]],
     "permissions": [item["id"] for item in manifest["permissions"]["definitions"]],
 }
 text = json.dumps(value, indent=2) + "\n"

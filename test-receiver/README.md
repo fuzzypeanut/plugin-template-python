@@ -19,7 +19,8 @@ permission `<plugin id>.test`:
 | --- | --- |
 | `GET /modes` | The mode of each destination |
 | `PUT /modes/{destination}` | Set all fields: `mode`, `remaining`, `seconds`, `code`, `maxMessageBytes`, `acceptsAttachments` |
-| `GET /report` | `attempts` (each verified delivery request with its outcome), `deliveries` (what was stored, with the record as `reference`) and `parts` (size and SHA-256 of what was read back). No content. |
+| `PUT /messages/{operationId}` | With `--submission`: one request to the mail application, never repeated by itself. See below. |
+| `GET /report` | `attempts` (each verified delivery request with its outcome), `deliveries` (what was stored, with the record as `reference`) , `parts` (size and SHA-256 of what was read back) and `messages` (what was sent, with the last state). No content. |
 
 `remaining` is the number of attempts for which the mode holds, and `null` means until it is changed. The two limits hold
 in every mode.
@@ -39,6 +40,22 @@ in every mode.
 After it has accepted a delivery, it reads `text`, `html` and the attachments back with the return direction of the same
 grant.
 
-Sending an answer through the mail application is not built yet, because its contract does not exist.
+## Sending
+
+`--submission FILE` takes the contract of a mail application's submission capability, for example Mail's
+`mail-submission.openapi.json`. The manifest then uses that capability, and an administrator can confirm a grant for a
+sender address. `PUT /messages/{operationId}` has exactly these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `grantId` | The grant for the sender address |
+| `action` | `send`, `state`, `cancel` or `resubmit` |
+| `content` | For `send` the message without its operationId, for example with `"replyTo": {"deliveryId": "…"}`. For `resubmit` the confirmation. Otherwise `{}`. |
+
+The answer is `{"status", "body"}` as the mail application gave it, or `{"class", "code"}` from the platform. Repeat the
+request with the same operationId to test that it has one effect. Attachments cannot be sent.
+
+An attempt in the report has a `conversationId` when its delivery belongs to a conversation in which this receiver sent a
+message from the same address through the same application.
 
 To test the receiver itself: `bash test-receiver/build.sh --out DIR --source-only && bash DIR/project/tests/run.sh`.

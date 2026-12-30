@@ -14,6 +14,8 @@ CREATE TABLE test_attempt (
     destination text NOT NULL,
     mode text NOT NULL,
     delivery uuid,
+    -- Of a message that this receiver sent from the same address, when the delivery belongs to it.
+    conversation uuid,
     outcome text,
     at timestamptz NOT NULL DEFAULT clock_timestamp(),
     PRIMARY KEY (organization, id)
@@ -35,3 +37,17 @@ CREATE TABLE test_part (
     PRIMARY KEY (organization, caller, delivery, part)
 );
 CREATE INDEX test_part_due ON test_part (due_at) WHERE state = 'waiting';
+
+-- What the receiver sent through a mail application on request: IDs and the last answer, no content.
+CREATE TABLE test_message (
+    organization text NOT NULL,
+    operation uuid NOT NULL,
+    grant_id uuid NOT NULL,
+    provider text,
+    address text,
+    conversation uuid,
+    requests integer NOT NULL DEFAULT 1,
+    result jsonb NOT NULL,
+    PRIMARY KEY (organization, operation)
+);
+CREATE INDEX test_message_conversation ON test_message (organization, conversation);
