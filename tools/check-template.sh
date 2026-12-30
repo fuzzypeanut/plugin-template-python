@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 python=python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+bash tools/shared.sh check
 out=${1:-$(mktemp -d)}
 mkdir -p "$out"
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/template:ro" -v "$out:/out" "$python" sh -ec '

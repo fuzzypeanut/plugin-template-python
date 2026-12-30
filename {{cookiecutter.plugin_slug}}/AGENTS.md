@@ -58,15 +58,15 @@ involved (`compat/README.md`).
 
 When documents disagree, this order wins:
 
-1. The platform contracts at the commit this plugin pins (`0a658123b8d46d0399fb6b19a85bc61f9caeb90d`):
-   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
-   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/authorization/v1.openapi.json)
-   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
-   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/identity/v1.md)
-   - [Application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/ai/v1.md): only when you adopt them
-   - [Calls between applications](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/services/v1.md): when you provide a service to other plugins or use one
-   - [Settings v1](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/settings/README.md): server, organization and personal settings, when you add any
-   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/components/design-system/README.md#public-css-03)
+1. The platform contracts at the commit this plugin pins (`83c4680dfff9242be705baa16ce491d1f3bda302`):
+   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/83c4680dfff9242be705baa16ce491d1f3bda302/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
+   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/83c4680dfff9242be705baa16ce491d1f3bda302/contracts/authorization/v1.openapi.json)
+   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/83c4680dfff9242be705baa16ce491d1f3bda302/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
+   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/83c4680dfff9242be705baa16ce491d1f3bda302/contracts/identity/v1.md)
+   - [Application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/83c4680dfff9242be705baa16ce491d1f3bda302/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/83c4680dfff9242be705baa16ce491d1f3bda302/contracts/ai/v1.md): only when you adopt them
+   - [Calls between applications](https://github.com/fuzzypeanut/fuzzypeanut/blob/83c4680dfff9242be705baa16ce491d1f3bda302/contracts/services/v1.md): when you provide a service to other plugins or use one
+   - [Settings v1](https://github.com/fuzzypeanut/fuzzypeanut/blob/83c4680dfff9242be705baa16ce491d1f3bda302/contracts/settings/README.md): server, organization and personal settings, when you add any
+   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/83c4680dfff9242be705baa16ce491d1f3bda302/components/design-system/README.md#public-css-03)
 2. This file.
 3. The code and tests in this repository.
 4. Everything else: blog posts, other plugins, your memory of other frameworks.
@@ -82,7 +82,7 @@ Breaking one of these is a defect even if every test passes.
 - Every application request is authorized through `member()` in `backend/src/fp_plugin_api/auth.py` **before** reading the body,
   touching the database or revealing whether something exists. No route skips it, and there is no debug
   bypass, feature flag or "local mode".
-{%- if cookiecutter.example != "none" %}
+{%- if cookiecutter.example == "provides-service" %}
 - The one other way in is a call of another plugin, verified with `by_grant()` in
   `backend/src/fp_plugin_api/services.py`. Its token covers the digest of the body, so the body is read first, within a
   limit, and used only after the verification.

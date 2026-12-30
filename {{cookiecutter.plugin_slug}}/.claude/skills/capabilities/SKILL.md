@@ -45,19 +45,19 @@ Only the platform defines interfaces. For anything else, use a capability of you
 ## Provide a platform interface
 
 The template's answer `example=provides-service` generates a working provider of `fp.mail.receiver` with two
-destinations (`mail_receiver.py`, `services.py`, `tests/services.py`). Copy its shape.
+destinations (backend modules `mail_receiver` and `services`, and `tests/services.py`). Copy its shape.
 
 1. Copy the interface's contract byte for byte to `contracts/` and record it in `contracts/README.md`.
 2. Add a route of its own for it, and the capability with `"interface": "fp.…"`. The capability's `id` stays below your
    plugin ID, `version` is the version of the interface, and route and capability name the same contract file.
-3. The operations `/destinations` and `/destinations/{id}` are requests of a member: call `member` with the ID of that
-   route. Return only destinations that this member may open to another application. A destination ID is stable and
+3. The operations `/destinations` and `/destinations/{id}` are requests of a member: authorize them with the ID
+   and permission of that route (skill `add-permission`). Return only destinations that this member may open to another application. A destination ID is stable and
    never used again for something else.
-4. Every other operation starts with `by_grant` (`services.py`). Take the organization, the calling plugin and the
+4. Every other operation starts with `by_grant` (backend module `services`). Take the organization, the calling plugin and the
    destination from its answer. A destination, organization or sender in the body decides nothing.
 5. Store the operation ID and the effect in one transaction, answer only after the commit, and give a repeat the same
    answer. Call `still_allowed` as the last step before the commit. If an effect must never follow a disabling, for
-   example a payment or a deletion, ask `services.grant_states` directly before the commit, even when the verification
+   example a payment or a deletion, ask the SDK for the state of the grant directly before the commit, even when the verification
    is fresh. A short gap up to the commit remains.
 6. Refuse for good only what can never be accepted. An answer such as 422 ends the sender's attempts, so accept every
    value that the contract allows, ignore a hint that you cannot use, and never accept content that you then drop
@@ -76,7 +76,7 @@ destinations (`mail_receiver.py`, `services.py`, `tests/services.py`). Copy its 
 
 ## Use a service
 
-The template's answer `example=uses-service` generates a working consumer (`outbox.py`, `web/src/Outbox.svelte`).
+The template's answer `example=uses-service` generates a working consumer (backend module `outbox`, `web/src/Outbox.svelte`).
 
 1. Copy the contract byte-for-byte to `contracts/` and record its source and commit in `contracts/README.md`. Add a
    test that the copy is unchanged if you can fetch the source in CI.
@@ -106,8 +106,8 @@ The template's answer `example=uses-service` generates a working consumer (`outb
 | `Refused` | A decision. Hold the work for a person. Only `NOT_CONFIRMED` can still change by itself. |
 | `Answer` | The provider's own answer, also 404, 409 or 422. The interface says what it means. |
 
-7. While you handle a call from another plugin, make your own calls inside `with services.handling(call):`
-   (`fuzzypeanut_sdk.services`), so the platform can end loops.
+7. While you handle a call from another plugin, name it as the parent of your own calls, so the platform can end loops.
+   Each SDK has its own way: `services.handling(call)` in Python, the field `parent` of the request in Rust.
 
 ## Always
 
@@ -115,7 +115,7 @@ The template's answer `example=uses-service` generates a working consumer (`outb
   unavailable and degraded all mean "not available".
 - Bytes move only through the calls above; store references, not copies, unless the interface hands content over.
 - Never log a body, a query, a label or a destination ID.
-- `application.json` has the entry `services` only for a plugin that declares such a use, and `config` in `main.py`
+- `application.json` has the entry `services` only for a plugin that declares such a use, and the startup code
   must accept it. Without the entry every call ends with `Unavailable`.
 - Test: works when connected; works when absent; a repeat has one effect; a lost answer; a withdrawn grant; another
   organization, plugin, destination and direction. `tests/fixtures/authorization.py` stands in for the platform and
@@ -127,9 +127,10 @@ A plugin from an older template keeps working unchanged. To provide or use an in
 
 1. Move to a platform commit that has `contracts/services/v1.md` (skill `update-platform-sdk`): SDK, manifest schema,
    `web/src/context.ts`.
-2. Take `services.py`, `tests/services.py`, `tests/fixtures/authorization.py` and `tests/fixtures/make-fixtures.sh` from
+2. Take the backend module `services`, `tests/services.py`, `tests/fixtures/authorization.py` and `tests/fixtures/make-fixtures.sh` from
    a project freshly generated with the matching `example`, and the lines with `FIXTURE_SERVICES` of its `tests/run.sh`.
-3. Let `config` in `main.py` accept the entry `services`, give `member` the route as a parameter and `body` a limit.
+3. Let the startup code accept the entry `services` of `application.json`, authorize each route with its own ID and
+   permission, and allow a larger body only where the interface needs it.
 4. Add the manifest fields, the contract copy, a migration with the next free number, the handlers and their tests.
 5. Run `bash tests/run.sh` and `bash tests/compat.sh`. Say in the release notes that the new version needs a platform
    with calls between applications: an older one refuses the package, because it does not know the fields.

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type {MountContext} from './context'
 
-  // The example of a provided service: records that a mail application delivered (backend mail_receiver.py).
+  // The example of a provided service: records that a mail application delivered (backend module mail_receiver).
   type MailRecord = {id: string; destination: string; test: boolean; subject: string; sender: string; messages: number; incomplete: boolean}
   type Destination = {destinationId: string; label: string; availability: 'available' | 'unavailable'}
 

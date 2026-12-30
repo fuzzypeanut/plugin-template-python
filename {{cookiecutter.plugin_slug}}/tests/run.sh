@@ -118,11 +118,14 @@ services() {
 {% if cookiecutter.example == "provides-service" -%}
 services destinations deliveries refused
 # A grant that ends while a delivery waits for the database must leave nothing behind.
+# It waits at two locks, one after the other: a database connection may give up a single lock after five seconds.
+runtime_sql "BEGIN; LOCK TABLE mail_delivery IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(4); COMMIT" &
+first=$!
 runtime_sql "BEGIN; LOCK TABLE mail_destination IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(8); COMMIT" &
-held=$!
+second=$!
 sleep 1
 services withdrawn
-wait "$held"
+wait "$first" "$second"
 docker restart "$project-plugin" >/dev/null
 services delivered
 {% else -%}

@@ -2,7 +2,7 @@
   import type {MountContext} from './context'
 
   // The example of a used service: an administrator chooses an application that receives email, and members send it
-  // test messages (backend outbox.py). Without a provider the rest of the plugin works as before.
+  // test messages (backend module outbox). Without a provider the rest of the plugin works as before.
   type Provider = {pluginId: string; name: string}
   type Destination = {destinationId: string; label: string; availability: string}
   type Connection = {provider: string; destination: string; state: string | null; reason: string | null}

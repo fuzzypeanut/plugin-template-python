@@ -26,7 +26,9 @@ This repository is a cookiecutter template. `{{cookiecutter.plugin_slug}}/` is t
 - **Keep the three templates aligned.** Rust, TypeScript (Bun) and Python share the frontend, manifest,
   release tools (`tools/release.sh`, `tools/release.py`, `tests/install.sh`, `tests/withhold.sh`, `tests/install-browser.mjs`),
   packaging tool, test fixtures, workflows, skills and most of `AGENTS.md`. Port shared changes to the
-  others.
+  others. `tools/shared.sha256` lists the files that are the same in all three, byte for byte, and is itself the same in
+  all three. After a change to one of them, run `bash tools/shared.sh update`, copy the file and the list to the other two
+  templates, and compare with `bash tools/shared.sh compare PATH_TO_THE_OTHER`.
 - Everything runs in pinned containers; pin images by digest and Actions by commit SHA.
 - **The release path is proven only in CI.** Template CI builds both kinds' release images, runs
   `tools/release.sh dry-run` and installs the result on the pinned platform (`tests/install.sh`, CI only, about an
@@ -42,8 +44,9 @@ This repository is a cookiecutter template. `{{cookiecutter.plugin_slug}}/` is t
 | `hooks/pre_gen_project.py` | Refuses identifiers the Registry would reject |
 | `hooks/post_gen_project.py` | Installs the chosen license, removes the frontend for `kind=provider` and the files of examples that were not chosen, prints next steps |
 | `{{cookiecutter.plugin_slug}}/` | The generated plugin project |
-| `tools/check-template.sh` | Render checks (default, awkward and invalid answers, provider, examples) |
+| `tools/check-template.sh` | Render checks (default, awkward and invalid answers, provider, examples), and that shared files are unchanged |
 | `test-receiver/` | Tests only: builds a signed receiver of email with faults from this template, for Mail's tests |
+| `tools/shared.sh`, `tools/shared.sha256` | The files that all three templates share, and their check |
 | `tools/generated.sh` | CI: commit a rendered project so its release tools can run |
 | `.github/workflows/template.yml` | Render checks, the generated suite, release images, release dry run and install, on both architectures |
 | `.github/workflows/compat-latest.yml` | Weekly: both kinds against the latest platform (`tests/compat.sh latest`) |
