@@ -9,7 +9,8 @@ bash test-receiver/build.sh --out DIR --plugin-id org.example.first --prefix my-
 ```
 
 The options are described in the script. The key pair is made for the run. Run it twice with different plugin IDs and
-directories for two receivers side by side.
+directories for two receivers side by side; if both have the same publisher, give the second one `--keys` with the
+`keys/` directory of the first.
 
 It has the destinations `support` and `engineering`. The routes below `/api/v1/plugins/<plugin id>/test` need the
 permission `<plugin id>.test`:

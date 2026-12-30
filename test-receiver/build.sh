@@ -3,7 +3,7 @@
 # with faults that a test chooses at run time. See README.md beside this file.
 #
 # Usage: bash test-receiver/build.sh --out DIR [--plugin-id ID] [--name NAME] [--prefix PREFIX] [--registry HOST/PATH]
-#                                    [--sdk-repository PATH] [--source-only]
+#                                    [--sdk-repository PATH] [--keys DIR] [--source-only]
 #   --out             a new or empty directory. Gets project/, package/, keys/ and receiver.json.
 #   --plugin-id       default org.example.projectthingy-test. Use another one for a second receiver.
 #   --name            default "ProjectThingy Test"
@@ -11,16 +11,18 @@
 #   --registry        push the image to HOST/PATH/<prefix>-<slug> and bind the digest that the registry reports. Without
 #                     it nothing is pushed, and the local image ID stands in for a digest.
 #   --sdk-repository  a local clone of the platform that has the pinned SDK commit, while that commit is not on GitHub
+#   --keys            the keys/ directory of an earlier run: sign with the same key pair. Two receivers of one publisher
+#                     need this, because a publisher's key ID stands for one key.
 #   --source-only     only make project/, for its own tests (bash DIR/project/tests/run.sh)
 # It removes nothing that it did not create, and starts only containers that end by themselves.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 python=python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
-out='' plugin=org.example.projectthingy-test name='ProjectThingy Test' prefix=fp-test-receiver registry='' sdk='' source=0
+out='' plugin=org.example.projectthingy-test name='ProjectThingy Test' prefix=fp-test-receiver registry='' sdk='' keys='' source=0
 while (($#)); do
     case $1 in
         --out) out=$2 ;; --plugin-id) plugin=$2 ;; --name) name=$2 ;; --prefix) prefix=$2 ;;
-        --registry) registry=$2 ;; --sdk-repository) sdk=$2 ;;
+        --registry) registry=$2 ;; --sdk-repository) sdk=$2 ;; --keys) keys=$2 ;;
         --source-only) source=1; shift; continue ;;
         *) echo "ERROR: unknown argument $1" >&2; exit 2 ;;
     esac
@@ -32,6 +34,7 @@ done
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 [[ -z "$(ls -A "$out")" ]] || { echo "ERROR: $out is not empty" >&2; exit 2; }
+[[ -z "$keys" ]] || keys=$(cd "$keys" && pwd)
 slug=${plugin##*.} publisher=${plugin%.*}
 image=$prefix-$slug
 repository=${registry:-localhost/test}/$image
@@ -58,6 +61,7 @@ fi
 ((source)) && { echo "$out/project"; exit 0; }
 
 mkdir "$out/keys" "$out/web"
+[[ -z "$keys" ]] || cp -p "$keys/publisher.key" "$keys/publisher.pub" "$out/keys/"
 cd "$out/project"
 docker build -q -t "$image:test" -f Dockerfile . >/dev/null
 docker build -q -t "$image-web:test" -f web.Dockerfile . >/dev/null
@@ -75,12 +79,12 @@ tool() {
     docker run "${as_me[@]}" --network none -v "$out:$out" -w "$out/project" "$python" python tools/package.py "$@"
 }
 {
-    tool keygen --key "$out/keys/publisher.key" --public-key "$out/keys/publisher.pub"
+    [[ -n "$keys" ]] || tool keygen --key "$out/keys/publisher.key" --public-key "$out/keys/publisher.pub"
     tool package --image "$repository@$digest" --frontend "$out/web/main.js" --version 0.1.0-test.1 \
         --key "$out/keys/publisher.key" --out "$out/package"
     tool verify --package "$out/package" --public-key "$out/keys/publisher.pub"
 } >&2
-docker run "${as_me[@]}" --network none -v "$out:$out" "$python" python - "$out" "$image" <<'PY'
+docker run -i "${as_me[@]}" --network none -v "$out:$out" "$python" python - "$out" "$image" <<'PY'
 import base64, json, subprocess, sys
 out, image = sys.argv[1:]
 manifest = json.load(open(out + "/package/manifest.json"))
@@ -104,3 +108,4 @@ text = json.dumps(value, indent=2) + "\n"
 open(out + "/receiver.json", "w").write(text)
 print(text, end="")
 PY
+[[ -s "$out/receiver.json" ]] || { echo "ERROR: receiver.json was not written" >&2; exit 1; }
