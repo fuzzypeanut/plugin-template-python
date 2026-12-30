@@ -401,7 +401,7 @@ async def report(request: Request) -> Response:
            FROM test_message WHERE organization = $1 ORDER BY operation LIMIT 5000""", organization)
     uploads = await db.fetch(
         """SELECT attachment, grant_id, size, sha256, requests, result->>'status' AS http,
-                  (result->'body'->>'received')::bigint AS received,
+                  result->'body'->>'received' AS received,
                   coalesce(result->>'code', result->'body'->>'code') AS code
            FROM test_attachment WHERE organization = $1 ORDER BY attachment LIMIT 5000""", organization)
 
