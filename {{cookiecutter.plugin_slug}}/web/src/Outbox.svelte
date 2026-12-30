@@ -37,6 +37,20 @@
       '/outbox', {signal: context.signal}))
   }
 
+  // For after a change that is stored: a failure here must not look like a failure of the change.
+  async function changed(text: string) {
+    try {
+      await refresh()
+      status = {kind: 'success', text}
+    } catch { fail(`${text} The list could not be updated. Load the page again.`) }
+  }
+
+  // The answer says no, so the same request would get the same answer. A new one needs a new ID.
+  const refused = (error: unknown) => {
+    const code = (error as {status?: number} | null)?.status ?? 0
+    return code >= 400 && code < 500
+  }
+
   async function load() {
     try {
       await refresh()
@@ -75,15 +89,17 @@
           interface: INTERFACE, major: MAJOR, destinationId: destination, directions: ['call']}),
       })
       if (answer.status === 403) return fail('You may not manage connections between applications.')
-      if (!answer.ok) throw new Error()
+      if (!answer.ok) throw {status: answer.status}
       const {grantId} = await answer.json() as {grantId: string}
       await context.request('/connection', {
         method: 'PUT', body: JSON.stringify({grantId, provider, destination}), signal: context.signal,
       })
-      asked = {id: '', provider: '', destination: ''}
-      await refresh()
-      status = {kind: 'success', text: 'Requested. Confirm it in the Administrative Shell under Connections.'}
-    } catch { fail('The connection could not be requested. Try again later.') }
+    } catch (error) {
+      if (refused(error)) asked = {id: '', provider: '', destination: ''}
+      return fail('The connection could not be requested. Try again later.')
+    }
+    asked = {id: '', provider: '', destination: ''}
+    await changed('Requested. Confirm it in the Administrative Shell under Connections.')
   }
 
   async function send(event: SubmitEvent) {
@@ -93,11 +109,10 @@
       await context.request(`/outbox/${pending.id}`, {
         method: 'PUT', body: JSON.stringify({text: draft}), signal: context.signal,
       })
-      draft = ''
-      pending = {id: '', text: ''}
-      await refresh()
-      status = {kind: 'success', text: 'Stored. It is sent as soon as the other application takes it.'}
-    } catch { fail('The message was not stored. Try again later.') }
+    } catch { return fail('The message may not be stored. Send it again: it is stored only once.') }
+    draft = ''
+    pending = {id: '', text: ''}
+    await changed('Stored. It is sent as soon as the other application takes it.')
   }
 
   async function decide(message: Message, state: 'queued' | 'discarded') {
@@ -105,8 +120,8 @@
       await context.request(`/outbox/${message.id}/state`, {
         method: 'PUT', body: JSON.stringify({state}), signal: context.signal,
       })
-      await refresh()
-    } catch { fail('The decision was not stored. Try again later.') }
+    } catch { return fail('The decision may not be stored. Load the page again to see it.') }
+    await changed('Stored.')
   }
 
   load()

@@ -107,9 +107,11 @@ async def attempt(services: Services, row) -> Result:
 
 
 async def step(db, services: Services) -> bool:
-    """Take one due message, send it and store the result. False when there is none."""
+    """Take one due message, send it and store the result. False when there is none.
+    A message that is still marked as being sent had an attempt without a stored result, so it may have arrived."""
     row = await db.fetchrow(
-        f"""UPDATE outbox SET attempts = attempts + 1, due_at = clock_timestamp() + interval '{CLAIM_SECONDS} seconds'
+        f"""UPDATE outbox SET attempts = attempts + 1, sending = true, uncertain = uncertain OR sending,
+               due_at = clock_timestamp() + interval '{CLAIM_SECONDS} seconds'
            WHERE (organization, id) = (SELECT organization, id FROM outbox
                WHERE state = 'queued' AND due_at <= clock_timestamp()
                ORDER BY due_at LIMIT 1 FOR UPDATE SKIP LOCKED)
@@ -122,7 +124,7 @@ async def step(db, services: Services) -> bool:
         """UPDATE outbox SET
                state = CASE WHEN $4 = 'queued' AND try_until < clock_timestamp() THEN 'held' ELSE $4 END,
                code = $5, due_at = clock_timestamp() + make_interval(secs => $6),
-               uncertain = $4 <> 'accepted' AND (uncertain OR $7)
+               sending = false, uncertain = $4 <> 'accepted' AND (uncertain OR $7)
            WHERE organization = $1 AND id = $2 AND attempts = $3""",
         row["organization"], row["id"], row["attempts"], result.state, result.code, result.pause, result.uncertain)
     return True
@@ -153,7 +155,8 @@ async def grant_state(services: Services, grant: uuid.UUID, provider: str, desti
 
 @guarded
 async def overview(request: Request) -> Response:
-    """The organization's connection, with the state of its grant now, and the newest messages."""
+    """The organization's connection, with the state of its grant now, the messages that wait for a
+    person (the oldest first), and the newest others."""
     state = request.app.state
     who = await member(state.authority, request.headers)
     chosen = await state.db.fetchrow(
@@ -168,8 +171,11 @@ async def overview(request: Request) -> Response:
         connection = {"provider": chosen["provider"], "destination": chosen["destination"],
                       "state": grant, "reason": reason}
     rows = await state.db.fetch(
-        """SELECT id, body, state, code, attempts, uncertain FROM outbox WHERE organization = $1
-           ORDER BY created_at DESC, id LIMIT 20""", who.organization)
+        """(SELECT id, body, state, code, attempts, uncertain FROM outbox WHERE organization = $1 AND state = 'held'
+               ORDER BY created_at, id LIMIT 100)
+           UNION ALL
+           (SELECT id, body, state, code, attempts, uncertain FROM outbox WHERE organization = $1 AND state <> 'held'
+               ORDER BY created_at DESC, id LIMIT 20)""", who.organization)
     return JSONResponse({"connection": connection, "messages": [
         {"id": str(row["id"]), "text": row["body"], "state": row["state"], "code": row["code"],
          "attempts": row["attempts"], "mayHaveArrived": row["uncertain"]} for row in rows]})

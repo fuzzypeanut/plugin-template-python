@@ -290,6 +290,10 @@ def outbox():
            ("held", "GRANT_WITHDRAWN", []))
     expect("another grant can be chosen", choose(other)[0], 200)
     expect("a held message does not follow to it", (finished(name)["state"], sent_for(name)), ("held", []))
+    for number in range(21):
+        submit(f"Later {number}")
+    expect("a held message stays in the list when many are newer",
+           [item["state"] for item in overview()["messages"] if item["id"] == name], ["held"])
     script(grants={other: granted("paused", "PROVIDER_INACTIVE")})
     name = submit("Waiting")[0]
     for _ in range(20):

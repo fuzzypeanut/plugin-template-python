@@ -162,8 +162,9 @@ async def handle(request: Request, call, delivery, data: bytes, config: dict) ->
         raise example.Refusal("MESSAGE_TOO_LARGE")
     receipt = await example.receive(request.app.state.services, db, call, delivery)
     value = json.loads(data)
-    parts = [(name, None) for name in ("text", "html") if name in value]
-    parts += [(item["attachmentId"], item["sha256"]) for item in delivery.attachments]
+    # An empty part has no range that could be read.
+    parts = [(name, None) for name in ("text", "html") if name in value and value[name].get("bytes") != 0]
+    parts += [(item["attachmentId"], item["sha256"]) for item in delivery.attachments if item["size"]]
     await db.executemany(
         """INSERT INTO test_part (organization, caller, delivery, part, grant_id, expected)
            VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING""",
@@ -210,7 +211,8 @@ async def read_next(db, services: Services) -> bool:
     except ServiceError as error:
         state, code = ("failed" if isinstance(error, Refused) else "waiting"), error.code
     except LookupError as error:
-        state, code = "failed", "STATUS_" + str(error)
+        # Busy or unavailable now, which says nothing about the part.
+        state, code = ("waiting" if str(error)[0] == "5" or str(error) == "429" else "failed"), "STATUS_" + str(error)
     except ValueError:
         state, code = "failed", "RANGE_ANSWER_INVALID"
     await db.execute(

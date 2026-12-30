@@ -15,6 +15,7 @@ CREATE TABLE outbox (
     code text,
     attempts integer NOT NULL DEFAULT 0,
     uncertain boolean NOT NULL DEFAULT false,
+    sending boolean NOT NULL DEFAULT false,
     try_until timestamptz NOT NULL DEFAULT clock_timestamp() + interval '7 days',
     due_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -22,3 +23,4 @@ CREATE TABLE outbox (
 );
 CREATE INDEX outbox_due ON outbox (due_at) WHERE state = 'queued';
 CREATE INDEX outbox_newest ON outbox (organization, created_at DESC);
+CREATE INDEX outbox_held ON outbox (organization, created_at) WHERE state = 'held';

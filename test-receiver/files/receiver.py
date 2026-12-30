@@ -103,13 +103,16 @@ def receiver():
         "state": "valid", "revision": 1, "consumer": "org.example.mail", "provider": PREFIX.rsplit("/", 1)[1],
         "interface": "fp.mail.receiver", "major": 1, "destinationId": "support", "directions": ["call", "return"]}}})
     attached["html"] = {"bytes": 4}
+    attached["attachments"].append({**attached["attachments"][0], "attachmentId": "empty", "size": 0,
+                                    "sha256": hashlib.sha256(b"").hexdigest()})
+    platform("POST", "/fixture/script", {"answers": [{"status": 503, "body": {"code": "BUSY"}}]})
     expect("a delivery with parts", send(attached, grant=grant)[1]["disposition"], "accepted")
     for _ in range(60):
         parts = {item["partId"]: (item["state"], item["code"], item["size"], item["sha256"]) for item in report(attached["deliveryId"])["parts"]}
         if all(item[0] != "waiting" for item in parts.values()):
             break
         time.sleep(0.5)
-    expect("text and attachment were read back in ranges, and a missing part is named", parts, {
+    expect("parts are read back in ranges also after a 503, an empty one is left out and a missing one is named", parts, {
         "a1": ("read", None, 5, hashlib.sha256(b"Hello").hexdigest()), "html": ("failed", "STATUS_404", None, None),
         "text": ("read", None, 3000000, hashlib.sha256(text.encode()).hexdigest())})
     mode("busy", destination="engineering", seconds=3)

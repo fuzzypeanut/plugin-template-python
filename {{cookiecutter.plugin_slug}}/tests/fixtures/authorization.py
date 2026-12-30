@@ -216,6 +216,10 @@ class PrivateGateway(Handler):
             kind = "unavailable" if grant["state"] == "paused" else "refused"
             return self.failure(503 if kind == "unavailable" else 403, kind, grant["reason"])
         if part:
+            with lock:
+                answer = script["answers"].pop(0) if script["answers"] else None
+            if answer:
+                return self.answer(answer["status"], answer.get("body", {}), {"X-FP-Service-Result": "provider"})
             return self.part(now["parts"].get(part[2]), int(part[3]), int(part[4]))
         body = json.loads(data) if data else {}
         with lock:
