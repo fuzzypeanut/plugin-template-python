@@ -14,8 +14,8 @@ CREATE TABLE test_attempt (
     destination text NOT NULL,
     mode text NOT NULL,
     delivery uuid,
-    -- Of a message that this receiver sent from the same address, when the delivery belongs to it.
-    conversation uuid,
+    correlation text,
+    address text,
     outcome text,
     at timestamptz NOT NULL DEFAULT clock_timestamp(),
     PRIMARY KEY (organization, id)
@@ -51,3 +51,15 @@ CREATE TABLE test_message (
     PRIMARY KEY (organization, operation)
 );
 CREATE INDEX test_message_conversation ON test_message (organization, conversation);
+
+-- Attachments that the receiver uploaded in parts: what was stated and the last answer, no content.
+CREATE TABLE test_attachment (
+    organization text NOT NULL,
+    attachment uuid NOT NULL,
+    grant_id uuid NOT NULL,
+    size bigint NOT NULL,
+    sha256 text NOT NULL,
+    requests integer NOT NULL DEFAULT 1,
+    result jsonb NOT NULL,
+    PRIMARY KEY (organization, attachment)
+);

@@ -30,6 +30,8 @@ example.LIMITS["acceptsAttachments"] = True
 # More than the example, so that a slow mode for one destination leaves room for the other. The manifest has the memory.
 SLOTS = asyncio.Semaphore(8)
 RANGE = 2097152
+MAX_ATTACHMENT = 20971520
+UPLOADS = asyncio.Semaphore(2)
 # The operations of a mail application's submission capability that a test can ask for.
 ACTIONS = {"send": ("POST", "/messages"), "state": ("GET", "/messages/{}"), "cancel": ("POST", "/messages/{}/cancel"),
            "resubmit": ("POST", "/messages/{}/resubmit")}
@@ -126,10 +128,10 @@ async def deliver(request: Request) -> Response:
             """INSERT INTO test_attempt (organization, id, caller, grant_id, destination, mode)
                VALUES ($1, $2, $3, $4, $5, $6)""", call.organization_id, attempt, call.caller_plugin_id,
             uuid.UUID(call.grant.grant_id), call.grant.destination_id, config["mode"])
-        delivery, conversation, outcome = None, None, "FAILED"
+        delivery, address, outcome = None, None, "FAILED"
         try:
             delivery = example.parse(data)
-            conversation = await sent_before(db, call, delivery, data)
+            address = routed_address(data)
             answer, outcome = await handle(request, call, delivery, data, config)
             return answer
         except example.Refusal as refusal:
@@ -137,22 +139,16 @@ async def deliver(request: Request) -> Response:
             return refusal.response()
         finally:
             await db.execute(
-                """UPDATE test_attempt SET delivery = $3, outcome = $4, conversation = $5
+                """UPDATE test_attempt SET delivery = $3, outcome = $4, correlation = $5, address = $6
                    WHERE organization = $1 AND id = $2""",
-                call.organization_id, attempt, delivery.id if delivery else None, outcome, conversation)
+                call.organization_id, attempt, delivery.id if delivery else None, outcome,
+                delivery.correlation if delivery else None, address)
 
 
-async def sent_before(db, call, delivery, data: bytes) -> uuid.UUID | None:
-    """The conversation of this delivery, if this receiver sent a message in it from the same address through the same
-    application. The correlation alone is a hint that a stranger can write, so the address must fit too."""
+def routed_address(data: bytes) -> str | None:
     envelope = json.loads(data).get("envelope")
     address = envelope.get("routedAddress") if isinstance(envelope, dict) else None
-    if delivery.correlation is None or not isinstance(address, str):
-        return None
-    return await db.fetchval(
-        """SELECT conversation FROM test_message WHERE organization = $1 AND provider = $2
-           AND conversation::text = lower($3) AND lower(address) = lower($4) LIMIT 1""",
-        call.organization_id, call.caller_plugin_id, delivery.correlation, example.clean(address))
+    return example.clean(address) if isinstance(address, str) else None
 
 
 async def handle(request: Request, call, delivery, data: bytes, config: dict) -> tuple[Response, str]:
@@ -281,29 +277,31 @@ async def set_mode(request: Request) -> Response:
     return JSONResponse(value)
 
 
+def result(answer) -> dict:
+    try:
+        return {"status": answer.status, "body": answer.json()}
+    except ValueError:
+        return {"status": answer.status, "body": None}
+
+
 def transmit(services: Services, grant: str, operation: str, action: str, content: dict) -> tuple[dict, str | None]:
     """One request to the mail application, and never a repeat: that is for the test to decide. The result, and for a
     new message the sender address."""
-    def result(answer) -> dict:
-        try:
-            return {"status": answer.status, "body": answer.json()}
-        except ValueError:
-            return {"status": answer.status, "body": None}
-    address = None
+    address, step = None, "destination" if action == "send" else action
     try:
         if action == "send":
             state = result(services.call(grant, "GET", "/destination"))
             if state["status"] != 200 or not isinstance(state["body"], dict):
-                return state, None
-            address = state["body"].get("address")
+                return {**state, "step": step}, None
+            address, step = state["body"].get("address"), action
         method, path = ACTIONS[action]
         answer = services.call(
             grant, method, path.format(operation), content_type="application/json" if method == "POST" else None,
             body=json.dumps({**content, **({"operationId": operation} if action == "send" else {})}).encode()
             if method == "POST" else b"")
-        return result(answer), address
+        return {**result(answer), "step": step}, address
     except ServiceError as error:
-        return {"class": error.kind, "code": error.code}, address
+        return {"class": error.kind, "code": error.code, "step": step}, address
 
 
 @guarded
@@ -316,15 +314,15 @@ async def message(request: Request) -> Response:
         operation, grant = uuid.UUID(request.path_params["operation"]), uuid.UUID(value["grantId"])
     except (ValueError, AttributeError, TypeError):
         raise Fault("INVALID_REQUEST") from None
-    if value["action"] not in ACTIONS or not isinstance(value["content"], dict):
+    if not isinstance(value["action"], str) or value["action"] not in ACTIONS or not isinstance(value["content"], dict):
         raise Fault("INVALID_REQUEST")
     try:
         provider = (await asyncio.to_thread(state.services.grant_states, [str(grant)])).grants[0].provider
     except ServiceError as error:
-        return JSONResponse({"class": error.kind, "code": error.code})
-    result, address = await asyncio.to_thread(
+        return JSONResponse({"class": error.kind, "code": error.code, "step": "grant"})
+    sent, address = await asyncio.to_thread(
         transmit, state.services, str(grant), str(operation), value["action"], value["content"])
-    answer = result.get("body")
+    answer = sent.get("body")
     try:
         conversation = uuid.UUID(answer["conversationId"])
     except (KeyError, TypeError, ValueError, AttributeError):
@@ -336,8 +334,46 @@ async def message(request: Request) -> Response:
                grant_id = EXCLUDED.grant_id, provider = COALESCE(EXCLUDED.provider, test_message.provider),
                address = COALESCE(EXCLUDED.address, test_message.address),
                conversation = COALESCE(EXCLUDED.conversation, test_message.conversation), result = EXCLUDED.result""",
-        organization, operation, grant, provider, address, conversation, json.dumps(result))
-    return JSONResponse(result)
+        organization, operation, grant, provider, address, conversation, json.dumps(sent))
+    return JSONResponse(sent)
+
+
+def upload(services: Services, grant: str, name: uuid.UUID, size: int, offset: int, length: int) -> tuple[dict, str]:
+    """One part of an attachment, never repeated here, and the SHA-256 of the whole content. The content follows from
+    the ID, so every request for the same attachment has the same bytes."""
+    content = hashlib.shake_256(str(name).encode()).digest(size)
+    digest = hashlib.sha256(content).hexdigest()
+    try:
+        answer = services.call(grant, "PUT", f"/attachments/{name}?offset={offset}&size={size}",
+                               body=content[offset:offset + length], content_type="application/octet-stream")
+        return result(answer), digest
+    except ServiceError as error:
+        return {"class": error.kind, "code": error.code}, digest
+
+
+@guarded
+async def attachment(request: Request) -> Response:
+    """Upload one part of an attachment to the mail application. A message names the attachment afterwards."""
+    organization, state = await tester(request), request.app.state
+    value = strict_object(await body(request), "grantId", "size", "offset", "length")
+    try:
+        name, grant = uuid.UUID(request.path_params["attachment"]), uuid.UUID(value["grantId"])
+    except (ValueError, AttributeError, TypeError):
+        raise Fault("INVALID_REQUEST") from None
+    size, offset, length = value["size"], value["offset"], value["length"]
+    if (not all(type(number) is int for number in (size, offset, length)) or not 1 <= size <= MAX_ATTACHMENT
+            or not 0 <= offset < size or not 1 <= length <= RANGE):
+        raise Fault("INVALID_REQUEST")
+    async with UPLOADS:  # Each holds the whole content.
+        sent, digest = await asyncio.to_thread(upload, state.services, str(grant), name, size, offset, length)
+    await state.db.execute(
+        """INSERT INTO test_attachment (organization, attachment, grant_id, size, sha256, result)
+           VALUES ($1, $2, $3, $4, $5, $6::jsonb)
+           ON CONFLICT (organization, attachment) DO UPDATE SET requests = test_attachment.requests + 1,
+               grant_id = EXCLUDED.grant_id, size = EXCLUDED.size, sha256 = EXCLUDED.sha256,
+               result = EXCLUDED.result""",
+        organization, name, grant, size, digest, json.dumps(sent))
+    return JSONResponse({**sent, "sha256": digest})
 
 
 @guarded
@@ -345,8 +381,13 @@ async def report(request: Request) -> Response:
     """Everything a test needs to prove one effect for each delivery: IDs, counts and digests, no content."""
     organization, db = await tester(request), request.app.state.db
     attempts = await db.fetch(
-        """SELECT delivery, caller, grant_id, destination, mode, outcome, conversation FROM test_attempt
-           WHERE organization = $1 ORDER BY at, id LIMIT 5000""", organization)
+        """SELECT a.delivery, a.caller, a.grant_id, a.destination, a.mode, a.outcome,
+                  -- Of a message that this receiver sent from the same address through the same application. The
+                  -- correlation alone is a hint that a stranger can write, so the address must fit too.
+                  (SELECT m.conversation FROM test_message m WHERE m.organization = a.organization
+                       AND m.provider = a.caller AND m.conversation::text = lower(a.correlation)
+                       AND lower(m.address) = lower(a.address) LIMIT 1) AS conversation
+           FROM test_attempt a WHERE a.organization = $1 ORDER BY a.at, a.id LIMIT 5000""", organization)
     stored = await db.fetch(
         """SELECT d.delivery, d.caller, d.route, d.message, d.test, d.record, r.destination FROM mail_delivery d
            JOIN mail_record r ON r.organization = d.organization AND r.id = d.record
@@ -358,12 +399,17 @@ async def report(request: Request) -> Response:
         """SELECT operation, provider, grant_id, conversation, requests, result->>'status' AS http,
                   result->'body'->>'status' AS status, coalesce(result->>'code', result->'body'->>'code') AS code
            FROM test_message WHERE organization = $1 ORDER BY operation LIMIT 5000""", organization)
+    uploads = await db.fetch(
+        """SELECT attachment, grant_id, size, sha256, requests, result->>'status' AS http,
+                  (result->'body'->>'received')::bigint AS received,
+                  coalesce(result->>'code', result->'body'->>'code') AS code
+           FROM test_attachment WHERE organization = $1 ORDER BY attachment LIMIT 5000""", organization)
 
     def text(value: object) -> object:
         return str(value) if isinstance(value, uuid.UUID) else value
     names = {"delivery": "deliveryId", "route": "routeId", "message": "messageId", "record": "reference",
              "grant_id": "grantId", "part": "partId", "expected": "expectedSha256", "operation": "operationId",
-             "conversation": "conversationId", "http": "httpStatus"}
+             "conversation": "conversationId", "http": "httpStatus", "attachment": "attachmentId"}
     return JSONResponse({title: [{names.get(key, key): text(item) for key, item in row.items()} for row in rows]
                          for title, rows in (("attempts", attempts), ("deliveries", stored), ("parts", parts),
-                                            ("messages", sent))})
+                                            ("messages", sent), ("uploads", uploads))})

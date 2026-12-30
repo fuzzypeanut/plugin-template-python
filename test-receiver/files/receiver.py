@@ -32,7 +32,7 @@ def send(body, **options):
 
 def report(name=None):
     value = tester("GET", "/report")[1]
-    return value if name is None else {key: [item for item in rows if item["deliveryId"] == name] for key, rows in value.items()}
+    return value if name is None else {key: [item for item in rows if item.get("deliveryId") == name] for key, rows in value.items()}
 
 
 def once(label, body, outcomes, stored=1):
@@ -135,17 +135,24 @@ def sends():
         platform("POST", "/fixture/script", {"answers": list(values)})
     expect("sending needs the permission of the tests",
            tester("PUT", "/messages/" + operation, {"grantId": grant, "action": "send", "content": {}}, route="api")[0], 403)
-    expect("an unknown action is refused", ask("other")[0], 400)
+    expect("an unknown action is refused", [ask("other")[0], ask([])[0]], [400, 400])
     answers(sender, {"drop": True})
-    expect("a lost answer is unknown", ask(), (200, {"class": "unknown", "code": "OUTCOME_UNKNOWN"}))
+    expect("a lost answer is unknown", ask(), (200, {"class": "unknown", "code": "OUTCOME_UNKNOWN", "step": "send"}))
+    early = message(correlation=conversation)
+    send(early)
+    expect("its conversation is not known yet", report(early["deliveryId"])["attempts"][0]["conversationId"], None)
     answers(sender, queued)
-    expect("the repeat has the answer of the mail application", ask(), (200, queued))
+    expect("the repeat has the answer of the mail application", ask(), (200, {**queued, "step": "send"}))
+    expect("an answer that came before belongs to it too", report(early["deliveryId"])["attempts"][0]["conversationId"], conversation)
     seen = [item for item in platform("GET", "/fixture/requests")["requests"] if item["operation"] == "/messages"]
     expect("both requests were the same message", [item["body"] for item in seen], [{**content, "operationId": operation}] * 2)
     answers({"status": 200, "body": {**queued["body"], "status": "relayed"}})
     expect("the state", ask("state", content={})[1]["body"]["status"], "relayed")
     answers({"status": 409, "body": {"code": "ALREADY_SENDING"}})
-    expect("cancel", ask("cancel", content={}), (200, {"status": 409, "body": {"code": "ALREADY_SENDING"}}))
+    expect("cancel", ask("cancel", content={}), 
+           (200, {"status": 409, "body": {"code": "ALREADY_SENDING"}, "step": "cancel"}))
+    answers({"status": 404, "body": {"code": "DESTINATION_GONE"}})
+    expect("an address that is gone sends nothing", ask(name=str(uuid.uuid4()))[1]["step"], "destination")
     expect("a grant that nobody knows", ask(using=str(uuid.uuid4()), name=str(uuid.uuid4()))[1]["class"], "refused")
     row = next(item for item in tester("GET", "/report")[1]["messages"] if item["operationId"] == operation)
     expect("the report names the message", (row["requests"], row["conversationId"], row["code"]),
@@ -155,6 +162,45 @@ def sends():
         reply = message(correlation=conversation, **changes)
         send(reply)
         expect("an answer " + label, report(reply["deliveryId"])["attempts"][0]["conversationId"], known)
+
+    uploads(grant, answers, ask, sender)
+
+
+def uploads(grant, answers, ask, sender):
+    """One small attachment in one part and one large one in three, and a message with each."""
+    def part(name, size, offset, length):
+        return tester("PUT", "/attachments/" + name, {"grantId": grant, "size": size, "offset": offset, "length": length})
+    small, large, size, step = str(uuid.uuid4()), str(uuid.uuid4()), 5000000, 2097152
+    expect("a part over the limit is refused here", part(large, size, 0, step + 1)[0], 400)
+    for name, total, count in ((small, 5, 1), (large, size, 3)):
+        content = hashlib.shake_256(name.encode()).digest(total)
+        whole = hashlib.sha256(content).hexdigest()
+        for offset in range(0, total, step):
+            stored = {"received": min(offset + step, total), "size": total}
+            answers({"status": 200, "body": stored})
+            expect(f"a part of {total} bytes from {offset} on", part(name, total, offset, step),
+                   (200, {"status": 200, "body": stored, "sha256": whole}))
+        seen = [item for item in platform("GET", "/fixture/requests")["requests"] if name in item["operation"]]
+        expect("the parts are the content", [(item["operation"], item["body"]) for item in seen], [
+            (f"/attachments/{name}?offset={offset}&size={total}",
+             {"bytes": len(content[offset:offset + step]), "sha256": hashlib.sha256(content[offset:offset + step]).hexdigest()})
+            for offset in range(0, total, step)])
+        expect("so many parts", len(seen), count)
+        listed = [{"attachmentId": name, "filename": "a.bin", "mediaType": "application/octet-stream"}]
+        operation = str(uuid.uuid4())
+        queued = {"status": 200, "body": {"operationId": operation, "status": "queued", "conversationId": str(uuid.uuid4())}}
+        answers(sender, queued)
+        expect("a message with the attachment", ask(name=operation, content={
+            "to": [{"address": "customer@example.test"}], "subject": "File", "text": "Attached", "automatic": False,
+            "attachments": listed})[1]["body"], queued["body"])
+        seen = [item["body"] for item in platform("GET", "/fixture/requests")["requests"] if item["body"].get("operationId") == operation]
+        expect("the message names it", [item["attachments"] for item in seen], [listed])
+    answers({"status": 409, "body": {"code": "OFFSET_MISMATCH"}})
+    expect("a wrong offset", part(large, size, step, 1)[1]["body"], {"code": "OFFSET_MISMATCH"})
+    answers({"drop": True})
+    expect("a lost answer for a part is unknown", part(large, size, 0, 1)[1]["class"], "unknown")
+    row = next(item for item in tester("GET", "/report")[1]["uploads"] if item["attachmentId"] == large)
+    expect("the report names the attachment", (row["size"], row["requests"], row["code"]), (size, 5, "OUTCOME_UNKNOWN"))
 
 
 def kept():

@@ -36,6 +36,7 @@ change("backend/src/fp_plugin_api/main.py",
         '            Route(PREFIX + "/test/modes", faulty_receiver.modes, methods=["GET"]),\n'
         '            Route(PREFIX + "/test/modes/{destination}", faulty_receiver.set_mode, methods=["PUT"]),\n'
         '            Route(PREFIX + "/test/messages/{operation}", faulty_receiver.message, methods=["PUT"]),\n'
+        '            Route(PREFIX + "/test/attachments/{attachment}", faulty_receiver.attachment, methods=["PUT"]),\n'
         '            Route(PREFIX + "/test/report", faulty_receiver.report, methods=["GET"]),\n'),
        ("        try:\n            yield\n        finally:\n",
         "        worker = asyncio.create_task(faulty_receiver.work(app.state.db, app.state.services))\n"
@@ -49,10 +50,17 @@ change("tests/run.sh",
         'services receiver\ndocker restart "$project-plugin" >/dev/null\nservices kept\n'))
 # The stand-in also knows the submission operations of a mail application, answered as the test chooses.
 change("tests/fixtures/authorization.py",
-       ("lock = threading.Lock()\n", 'MESSAGES = re.compile(r"POST /messages(/[0-9a-f-]{36}/(cancel|resubmit))?|GET /messages/[0-9a-f-]{36}")\n'
+       ("lock = threading.Lock()\n", 'MESSAGES = re.compile(r"POST /messages(/[0-9a-f-]{36}/(cancel|resubmit))?|GET /messages/[0-9a-f-]{36}"\n'
+        r'                      r"|PUT /attachments/[0-9a-f-]{36}\?offset=\d+&size=\d+")' "\n"
         "lock = threading.Lock()\n"),
        ("(self.command, target[2]) in CALLABLE)",
-        '(self.command, target[2]) in CALLABLE or MESSAGES.fullmatch(self.command + " " + target[2]))'))
+        '(self.command, target[2]) in CALLABLE or MESSAGES.fullmatch(self.command + " " + target[2]))'),
+       ("    def do_POST(self):\n        self.call(self.read())\n",
+        "    def do_POST(self):\n        self.call(self.read())\n\n    def do_PUT(self):\n        self.call(self.read())\n"),
+       ("        body = json.loads(data) if data else {}\n",
+        '        if self.command == "PUT":\n'
+        '            body = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}\n'
+        "        else:\n            body = json.loads(data) if data else {}\n"))
 # Unlike the example, the receiver accepts attachments, because it reads them back.
 change("tests/services.py",
        ('"acceptsAttachments": False}}))', '"acceptsAttachments": True}}))'),
@@ -97,5 +105,8 @@ prefix = route["prefix"] + "/test"
         prefix + "/messages/{operation}": {"put": {
             "operationId": "message", "security": security, "responses": answer,
             "parameters": [{"name": "operation", "in": "path", "required": True, "schema": {"type": "string"}}]}},
+        prefix + "/attachments/{attachment}": {"put": {
+            "operationId": "uploadPart", "security": security, "responses": answer,
+            "parameters": [{"name": "attachment", "in": "path", "required": True, "schema": {"type": "string"}}]}},
         prefix + "/report": {"get": {"operationId": "readReport", "security": security, "responses": answer}}},
     "components": {"securitySchemes": {"delegation": {"type": "http", "scheme": "bearer"}}}}, indent=2) + "\n")

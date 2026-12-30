@@ -20,7 +20,8 @@ permission `<plugin id>.test`:
 | `GET /modes` | The mode of each destination |
 | `PUT /modes/{destination}` | Set all fields: `mode`, `remaining`, `seconds`, `code`, `maxMessageBytes`, `acceptsAttachments` |
 | `PUT /messages/{operationId}` | With `--submission`: one request to the mail application, never repeated by itself. See below. |
-| `GET /report` | `attempts` (each verified delivery request with its outcome), `deliveries` (what was stored, with the record as `reference`) , `parts` (size and SHA-256 of what was read back) and `messages` (what was sent, with the last state). No content. |
+| `PUT /attachments/{attachmentId}` | With `--submission`: upload one part of an attachment. See below. |
+| `GET /report` | `attempts` (each verified delivery request with its outcome), `deliveries` (what was stored, with the record as `reference`) , `parts` (size and SHA-256 of what was read back), `messages` (what was sent, with the last state) and `uploads` (attachments, with size, SHA-256 and the last answer). No content. |
 
 `remaining` is the number of attempts for which the mode holds, and `null` means until it is changed. The two limits hold
 in every mode.
@@ -52,8 +53,17 @@ sender address. `PUT /messages/{operationId}` has exactly these fields:
 | `action` | `send`, `state`, `cancel` or `resubmit` |
 | `content` | For `send` the message without its operationId, for example with `"replyTo": {"deliveryId": "…"}`. For `resubmit` the confirmation. Otherwise `{}`. |
 
-The answer is `{"status", "body"}` as the mail application gave it, or `{"class", "code"}` from the platform. Repeat the
-request with the same operationId to test that it has one effect. Attachments cannot be sent.
+The answer is `{"status", "body"}` as the mail application gave it, or `{"class", "code"}` from the platform. Its `step` names
+the request that was answered: `send` first asks for the sender address, so `destination` means that nothing was sent.
+Repeat the
+request with the same operationId to test that it has one effect.
+
+To send an attachment, upload it first with `PUT /attachments/{attachmentId}` and exactly the fields `grantId`, `size` (the
+whole attachment, at most 20971520), `offset` and `length` (this part, at most 2097152). Each request uploads one part, so a
+test can also repeat a part or use a wrong offset. The receiver makes the content from the attachmentId: the first
+`size` bytes of SHAKE-256 over its text in lowercase. The answer also has the `sha256` of the whole attachment, to
+compare with the mail that arrives. Then send a message with
+`"attachments": [{"attachmentId": "…", "filename": "a.bin", "mediaType": "application/octet-stream"}]` in `content`.
 
 An attempt in the report has a `conversationId` when its delivery belongs to a conversation in which this receiver sent a
 message from the same address through the same application.
