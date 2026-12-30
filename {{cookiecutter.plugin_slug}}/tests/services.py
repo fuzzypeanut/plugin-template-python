@@ -94,7 +94,7 @@ def destinations():
     expect("a denied member sees none", member("/destinations", decision="deny")[0], 403)
     expect("the delegation of another route is refused", member("/destinations", route="api")[0], 403)
     expect("the state for the mail application has no label", by_grant("GET", "/destination"),
-           (200, {"availability": "available", "limits": {"maxMessageBytes": 26214400, "acceptsAttachments": True}}))
+           (200, {"availability": "available", "limits": {"maxMessageBytes": 26214400, "acceptsAttachments": False}}))
     expect("the state of a destination that is gone", by_grant("GET", "/destination", destination="gone"),
            (404, {"code": "DESTINATION_GONE"}))
 
@@ -133,10 +133,15 @@ def deliveries():
     expect("a message without headers", deliver(message(headers={}))[0], 200)
     large = message(text={"value": "x" * (1024 * 1024), "bytes": 2000000, "truncated": True})
     expect("a large message", deliver(large)[0], 200)
+    reference = deliver(message(text={"bytes": 0}, html={"value": "<p>Hi</p>", "bytes": 9}))[1]["reference"]
+    expect("a message only in HTML is marked as incomplete",
+           [item["incomplete"] for item in records() if item["id"] == reference], [True])
+    expect("a long correlation is no reason to refuse", deliver(message(correlation="c" * 200))[0], 200)
     listed = records()
     expect("a member sees the record with its messages",
-           [(item["subject"], item["sender"], item["messages"]) for item in listed if item["id"] == receipt["reference"]],
-           [("Printer", "customer@example.test", 2)])
+           [(item["subject"], item["sender"], item["messages"], item["incomplete"])
+            for item in listed if item["id"] == receipt["reference"]],
+           [("Printer", "customer@example.test", 2, False)])
     expect("a test is marked", sum(item["test"] for item in listed), 1)
     expect("another organization sees only its own", len(records("org-b")), 2)
     expect("closing a destination", set_open("support", False)[1]["availability"], "unavailable")
@@ -164,8 +169,11 @@ def refused():
     for label, changes in [("a missing ID", {"deliveryId": None}), ("a wrong digest", {"contentDigest": "x"}),
                            ("a number as test", {"test": 1}), ("no list of attachments", {"attachments": {"a": 1}})]:
         expect(f"{label} is refused for good", deliver(message(**changes)), (422, {"code": "MESSAGE_REJECTED"}))
-    big = [{"attachmentId": "a1", "mediaType": "text/plain", "size": 26214401, "sha256": "0" * 64, "scanned": False}]
-    expect("a message over the limit is refused", deliver(message(attachments=big)), (422, {"code": "MESSAGE_TOO_LARGE"}))
+    attached = [{"attachmentId": "a1", "mediaType": "text/plain", "size": 5, "sha256": "0" * 64, "scanned": False}]
+    expect("attachments are refused and not dropped", deliver(message(attachments=attached)),
+           (422, {"code": "ATTACHMENTS_REJECTED"}))
+    expect("a message over the limit is refused", deliver(message(text={"bytes": 26214401})),
+           (422, {"code": "MESSAGE_TOO_LARGE"}))
     expect("a request over 4 MiB is 413", deliver(message(filler="x" * 4194304))[0], 413)
     expect("nothing of this was stored", len(records()), before)
 
@@ -227,6 +235,10 @@ def script(**values):
     platform("POST", "/fixture/script", values)
 
 
+def decide(name, state):
+    return call("PUT", PREFIX + f"/outbox/{name}/state", auth=token(ALICE, "org-a"), body={"state": state})
+
+
 def sent_for(name):
     requests = platform("GET", "/fixture/requests")["requests"]
     return [item["body"] for item in requests if item["body"].get("deliveryId") == name]
@@ -255,13 +267,22 @@ def outbox():
     expect("it arrives after a lost answer and a busy receiver", finished(name)["state"], "accepted")
     bodies = sent_for(name)
     expect("every attempt was the same delivery", (len(bodies), all(body == bodies[0] for body in bodies)), (3, True))
+    expect("only a held message can be decided about", decide(name, "queued")[0], 400)
     script(answers=[{"status": 422, "body": {"code": "MESSAGE_REJECTED"}}])
     final = finished(submit("Refused")[0])
     expect("a refusal of the receiver is final", (final["state"], final["code"], final["attempts"]),
            ("failed", "MESSAGE_REJECTED", 1))
     script(answers=[{"status": 404, "body": {"code": "DESTINATION_GONE"}}])
-    final = finished(submit("Gone")[0])
+    name = submit("Gone")[0]
+    final = finished(name)
     expect("a destination that is gone holds the message", (final["state"], final["code"]), ("held", "DESTINATION_GONE"))
+    expect("a person tries it again", decide(name, "queued"), (200, {"id": name, "state": "queued"}))
+    expect("it arrives as the same delivery", (finished(name)["state"], len(sent_for(name))), ("accepted", 2))
+    script(answers=[{"drop": True}, {"status": 404, "body": {"code": "DESTINATION_GONE"}}])
+    name = submit("Uncertain")[0]
+    final = finished(name)
+    expect("a held message says that it may have arrived", (final["state"], final["mayHaveArrived"]), ("held", True))
+    expect("a person gives it up", (decide(name, "discarded")[0], until(name, "discarded")["state"]), (200, "discarded"))
     script(grants={grant: granted("withdrawn", "GRANT_WITHDRAWN"), other: granted("valid")})
     name = submit("Withdrawn")[0]
     final = finished(name)

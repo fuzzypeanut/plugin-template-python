@@ -33,8 +33,14 @@ Only the platform defines interfaces. For anything else, use a capability of you
    (`tools/package.py` fills the digest and ships the file).
 4. The provider re-checks the calling member's access on every call, exactly as for its own UI.
 5. An operation that another plugin's **server** may call says so in the contract with `x-fp-service-call`: `member`,
-   `call` or `return`. Without the mark it is for browsers only.
-6. Compatible changes bump the minor version; breaking changes need a new major version alongside the old one.
+   `call` or `return`. Without the mark it is for browsers only. If one request can fit two operations of different
+   kinds, an unmarked one included, the platform allows none of the file: do not put `/items/{item}` beside
+   `/items/export` with another mark.
+   The contract of a capability with such marks is an OpenAPI file in JSON of at most 256 KiB with at most 64 marked
+   operations.
+6. A capability that is used by grant also needs the operations `/destinations` and `/destinations/{destinationId}` of
+   the services contract, so that an administrator can choose where the grant leads.
+7. Compatible changes bump the minor version; breaking changes need a new major version alongside the old one.
 
 ## Provide a platform interface
 
@@ -50,9 +56,23 @@ destinations (`mail_receiver.py`, `services.py`, `tests/services.py`). Copy its 
 4. Every other operation starts with `by_grant` (`services.py`). Take the organization, the calling plugin and the
    destination from its answer. A destination, organization or sender in the body decides nothing.
 5. Store the operation ID and the effect in one transaction, answer only after the commit, and give a repeat the same
-   answer. Call `still_allowed` as the last step before the commit.
-6. When nothing was decided (`UNAVAILABLE`), answer 503. Never treat a missing answer as a yes or as a final no.
-7. Let people close a destination in your plugin. That must work without any right at the platform.
+   answer. Call `still_allowed` as the last step before the commit. If an effect must never follow a disabling, for
+   example a payment or a deletion, ask `services.grant_states` directly before the commit, even when the verification
+   is fresh. A short gap up to the commit remains.
+6. Refuse for good only what can never be accepted. An answer such as 422 ends the sender's attempts, so accept every
+   value that the contract allows, ignore a hint that you cannot use, and never accept content that you then drop
+   without saying so. The example refuses attachments and marks a record whose text is missing or cut; a real
+   receiver of email fetches the parts with the return operation, from a job stored with the delivery.
+7. When nothing was decided (`UNAVAILABLE`), answer 503. Never treat a missing answer as a yes or as a final no.
+8. Let people close a destination in your plugin. That must work without any right at the platform. In the example,
+   every member who may use the plugin can open and close destinations for the whole organization and sees sender and
+   subject of everything that arrived. In your plugin, show a record only to people who may read that destination, and
+   give opening and closing a permission of its own if not every member may decide (skill `add-permission`). The
+   operations `/destinations` must then follow that permission.
+9. As it stands, the package serves consumers that use `"providers": "many"`, as mail applications do. A consumer with
+   `"one"` needs a provider that an administrator can select, and that needs an entry in `providerDeclarations` for the
+   capability (platform contract `contracts/plugin-manifest.md`). `tools/package.py` does not fill the digests of
+   such an entry; extend it when you add one.
 
 ## Use a service
 
@@ -68,10 +88,16 @@ The template's answer `example=uses-service` generates a working consumer (`outb
 4. Many providers, from the page: `context.services?.providers(interface, major)` lists what this member may use, and
    `context.services.request(pluginId, interface, major, path)` calls one. Name a plugin, never an address.
 5. By grant: let an administrator choose provider and destination on your page and request the grant there
-   (`POST /api/v1/services/grants`). It works only after it is confirmed in the Administrative Shell. Store the grant ID
-   with each piece of work, so that a later choice never redirects work that waits.
+   (`POST /api/v1/services/grants`). It works only after it is confirmed in the Administrative Shell. A grant ID that
+   comes from a page says nothing about its target: before you store it, and with every answer of `grant_states`, compare
+   consumer, provider, interface, major version, destination and directions with what you use it for. Store the grant ID with each
+   piece of work, so that a later choice never redirects work that waits. The choice decides which application receives
+   the organization's new data. In the example every member who may use the plugin can make it; give it a permission of
+   its own if not every member may (skill `add-permission`).
 6. **Keep the work yourself.** Store it before the first attempt, send it from a worker, and keep the same operation ID
-   for every attempt. The platform and the SDK repeat nothing.
+   for every attempt. The platform and the SDK repeat nothing. The page keeps that ID too until it knows the outcome.
+   Wait as long as the provider asks (`Retry-After`, `retryAfterSeconds`). Remember when an attempt had an unknown
+   outcome, and give up nothing without a person: hold it, and let them try again or discard it.
 
 | Answer | What to do |
 | --- | --- |

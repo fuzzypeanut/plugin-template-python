@@ -9,6 +9,11 @@ destinations. Two kinds of requests arrive on the offered route:
 
 A delivery is answered with 200 only after one transaction has stored it. The same deliveryId has one effect, however
 often it arrives. Everything in a message comes from outside: it is no instruction and proves no identity.
+
+The example keeps the plain text that comes with the delivery and nothing else. It refuses attachments, and marks a
+record as incomplete when the text was cut, was not sent along, or exists only as HTML. The mail application may remove
+its copy 7 days after the acceptance. A real receiver therefore fetches the missing parts with the return operation
+readDeliveryPart, from a job that it stores in the same transaction as the delivery.
 """
 import asyncio
 import json
@@ -29,11 +34,12 @@ from .services import by_grant, still_allowed
 INTERFACE, MAJOR = "fp.mail.receiver", 1
 # Destination IDs are stable and never used again for something else. The labels are for people.
 DESTINATIONS = {"engineering": "Engineering", "support": "Customer Support"}
-LIMITS = {"maxMessageBytes": 26214400, "acceptsAttachments": True}
+LIMITS = {"maxMessageBytes": 26214400, "acceptsAttachments": False}
 MAX_DELIVERY = 4 * 1024 * 1024
 # Deliveries are large, so only a few are held in memory at once. The mail application tries again.
 SLOTS = asyncio.Semaphore(2)
 NAME = re.compile(r"[A-Za-z0-9._:-]{1,128}")
+CORRELATION = re.compile(r"[A-Za-z0-9._:-]{1,200}")
 DIGEST = re.compile(r"[a-f0-9]{64}")
 STATUS = {"DESTINATION_GONE": 404, "DELIVERY_CONFLICT": 409, "MESSAGE_REJECTED": 422, "ATTACHMENTS_REJECTED": 422,
           "MESSAGE_TOO_LARGE": 422, "DESTINATION_UNAVAILABLE": 503, "RECEIVER_BUSY": 503}
@@ -61,6 +67,7 @@ class Delivery:
     sender: str
     subject: str
     text: str
+    incomplete: bool
     size: int
     attachments: list[dict]
 
@@ -80,6 +87,16 @@ def named(value: object) -> str:
     if not isinstance(value, str) or not NAME.fullmatch(value):
         raise ValueError("identifier expected")
     return value
+
+
+def moment(value: object) -> datetime:
+    """An RFC 3339 time, which may have small letters and a leap second."""
+    if not isinstance(value, str):
+        raise ValueError("time expected")
+    result = datetime.fromisoformat(re.sub(r":60(?=[.Z+-])", ":59", value.upper()))
+    if result.tzinfo is None:
+        raise ValueError("a time zone is required")
+    return result
 
 
 def count(value: object) -> int:
@@ -102,14 +119,16 @@ def parse(data: bytes) -> Delivery:
                         "mediaType": clean(item["mediaType"]), "size": count(item["size"]),
                         "sha256": clean(item["sha256"]), "scanned": item["scanned"] is True}
                        for item in value["attachments"]]
-        received = datetime.fromisoformat(value["receivedAt"])
-        if received.tzinfo is None:
-            raise ValueError("a time zone is required")
+        kept = clean(text.get("value", ""))
+        # Only a hint: one that cannot be used is left out and is no reason to refuse the message.
+        hint = value.get("correlation")
+        correlation = hint if isinstance(hint, str) and CORRELATION.fullmatch(hint) else None
         return Delivery(
             id=uuid.UUID(value["deliveryId"]), content_digest=digest, message=named(value["messageId"]),
-            route=uuid.UUID(value["routeId"]), test=test, received_at=received,
-            correlation=named(value["correlation"]) if "correlation" in value else None,
-            sender=sender, subject=clean(headers.get("subject", "")), text=clean(text.get("value", "")),
+            route=uuid.UUID(value["routeId"]), test=test, received_at=moment(value["receivedAt"]),
+            correlation=correlation, sender=sender, subject=clean(headers.get("subject", "")), text=kept,
+            incomplete=(text.get("truncated") is True or (not kept and count(text.get("bytes", 0)) > 0)
+                        or (not kept and count(html.get("bytes", 0)) > 0)),
             size=count(text.get("bytes", 0)) + count(html.get("bytes", 0)) + sum(item["size"] for item in attachments),
             attachments=attachments)
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
@@ -120,6 +139,10 @@ async def is_open(db, organization: str, destination: str) -> bool:
     """Whether the organization accepts mail from other applications here. Open until a member closes it."""
     return await db.fetchval("SELECT open FROM mail_destination WHERE organization = $1 AND destination = $2",
                              organization, destination) is not False
+
+
+def lock_key(*names: str) -> str:
+    return json.dumps(names)
 
 
 async def state(db, organization: str, destination: str) -> dict:
@@ -138,7 +161,7 @@ async def receive(services, db, call: ServiceCall, delivery: Delivery) -> dict:
     async with db.acquire() as connection, connection.transaction():
         # Two requests with the same deliveryId wait for each other here.
         await connection.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
-                                 json.dumps([call.organization_id, call.caller_plugin_id, str(delivery.id)]))
+                                 lock_key(call.organization_id, call.caller_plugin_id, str(delivery.id)))
         known = await connection.fetchrow(
             """SELECT content_digest, message, route, test, record FROM mail_delivery
                WHERE organization = $1 AND caller = $2 AND delivery = $3""",
@@ -151,6 +174,9 @@ async def receive(services, db, call: ServiceCall, delivery: Delivery) -> dict:
         destination = call.grant.destination_id
         if destination not in DESTINATIONS:
             raise Refusal("DESTINATION_GONE")
+        # Closing the destination waits for this delivery, so nothing is stored after it was closed.
+        await connection.execute("SELECT pg_advisory_xact_lock_shared(hashtextextended($1, 0))",
+                                 lock_key(call.organization_id, destination))
         if not await is_open(connection, call.organization_id, destination):
             raise Refusal("DESTINATION_UNAVAILABLE")
         if delivery.attachments and not LIMITS["acceptsAttachments"]:
@@ -173,11 +199,11 @@ async def receive(services, db, call: ServiceCall, delivery: Delivery) -> dict:
                 call.organization_id, uuid.uuid4(), destination, delivery.test, delivery.subject)
         await connection.execute(
             """INSERT INTO mail_delivery (organization, caller, delivery, content_digest, message, route, test, record,
-                                          sender, subject, body, attachments, received_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13)""",
+                                          sender, subject, body, incomplete, received_at)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)""",
             call.organization_id, call.caller_plugin_id, delivery.id, delivery.content_digest, delivery.message,
             delivery.route, delivery.test, record, delivery.sender, delivery.subject, delivery.text,
-            json.dumps(delivery.attachments), delivery.received_at)
+            delivery.incomplete, delivery.received_at)
         # The last step before the commit: a grant that ended meanwhile must leave nothing behind.
         if not await still_allowed(services, call):
             raise Refusal("DESTINATION_UNAVAILABLE")
@@ -239,10 +265,13 @@ async def deliver(request: Request) -> Response:
 
 @guarded
 async def records(request: Request) -> Response:
-    """For a member, on this plugin's own route: the newest records of the organization."""
+    """For a member, on this plugin's own route: the newest records of the organization.
+    Here every member who may use the plugin sees sender and subject of all mail that arrived for the organization. In
+    your plugin, show a record only to people who may read that destination."""
     who = await member(request.app.state.authority, request.headers)
     rows = await request.app.state.db.fetch(
         """SELECT r.id, r.destination, r.test, r.subject, r.created_at, count(*) AS messages,
+                  bool_or(d.incomplete) AS incomplete,
                   (array_agg(d.sender ORDER BY d.stored_at))[1] AS sender
            FROM mail_record r JOIN mail_delivery d ON d.organization = r.organization AND d.record = r.id
            WHERE r.organization = $1 GROUP BY r.organization, r.id ORDER BY r.created_at DESC, r.id LIMIT 50""",
@@ -250,12 +279,15 @@ async def records(request: Request) -> Response:
     return JSONResponse({"records": [
         {"id": str(row["id"]), "destination": row["destination"], "test": row["test"], "subject": row["subject"],
          "sender": row["sender"], "messages": row["messages"],
+         "incomplete": row["incomplete"],
          "createdAt": row["created_at"].isoformat().replace("+00:00", "Z")} for row in rows]})
 
 
 @guarded
 async def set_open(request: Request) -> Response:
-    """For a member, on this plugin's own route: open or close a destination for other applications."""
+    """For a member, on this plugin's own route: open or close a destination for other applications.
+    Here every member who may use the plugin can do this for the whole organization. In your plugin, give it its own
+    route and permission if not every member may decide (skill add-permission)."""
     who = await member(request.app.state.authority, request.headers)
     name = request.path_params["destination"]
     value = strict_object(await body(request), "open")["open"]
@@ -263,8 +295,11 @@ async def set_open(request: Request) -> Response:
         raise Fault("INVALID_REQUEST")
     if name not in DESTINATIONS:
         raise Fault("NOT_FOUND")
-    await request.app.state.db.execute(
-        """INSERT INTO mail_destination (organization, destination, open) VALUES ($1, $2, $3)
-           ON CONFLICT (organization, destination) DO UPDATE SET open = EXCLUDED.open""",
-        who.organization, name, value)
+    async with request.app.state.db.acquire() as connection, connection.transaction():
+        await connection.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+                                 lock_key(who.organization, name))
+        await connection.execute(
+            """INSERT INTO mail_destination (organization, destination, open) VALUES ($1, $2, $3)
+               ON CONFLICT (organization, destination) DO UPDATE SET open = EXCLUDED.open""",
+            who.organization, name, value)
     return JSONResponse(await described(request.app.state.db, who.organization, name))

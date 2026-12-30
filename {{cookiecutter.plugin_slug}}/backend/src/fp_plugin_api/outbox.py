@@ -15,8 +15,9 @@ import hashlib
 import json
 import logging
 import uuid
+from dataclasses import dataclass
 
-from fuzzypeanut_sdk.services import Refused, ServiceError, Services, retry_pause
+from fuzzypeanut_sdk.services import Refused, ServiceError, Services, Unknown, retry_pause
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
@@ -30,7 +31,7 @@ WORKERS = 2
 IDLE_SECONDS = 2
 # Longer than one call can take, so that a second worker never repeats a call that still runs.
 CLAIM_SECONDS = 60
-KEEP_TRYING = "7 days"
+MAX_PAUSE_SECONDS = 86400
 log = logging.getLogger("fp_plugin_api")
 
 
@@ -69,7 +70,24 @@ def outcome(message: uuid.UUID, status: int, value: object) -> tuple[str, str | 
     return "queued", code
 
 
-async def attempt(services: Services, row) -> tuple[str, str | None, float]:
+def asked_pause(header: str | None, value: object) -> int:
+    """The pause in seconds that the provider asked for, in the body or the header, or 0."""
+    body_value = value.get("retryAfterSeconds") if isinstance(value, dict) else None
+    stated = [int(header)] if header and header.isascii() and header.isdigit() and len(header) < 10 else []
+    stated += [body_value] if type(body_value) is int and body_value > 0 else []
+    return min(max(stated, default=0), MAX_PAUSE_SECONDS)
+
+
+@dataclass(frozen=True)
+class Result:
+    state: str
+    code: str | None
+    pause: float
+    # The provider may have stored the message although nobody knows.
+    uncertain: bool = False
+
+
+async def attempt(services: Services, row) -> Result:
     """Send one message once: its new state, a code, and the pause before the next attempt."""
     try:
         answer = await asyncio.to_thread(services.call, str(row["grant_id"]), "POST", "/deliveries",
@@ -78,12 +96,14 @@ async def attempt(services: Services, row) -> tuple[str, str | None, float]:
         # A decision is final, except that a requested grant can still be confirmed. After anything else, also after
         # a lost answer, this interface allows a repeat with the same deliveryId.
         state = "held" if isinstance(error, Refused) and error.code != "NOT_CONFIRMED" else "queued"
-        return state, error.code, retry_pause(row["attempts"], error)
+        return Result(state, error.code, retry_pause(row["attempts"], error), isinstance(error, Unknown))
     try:
         value = answer.json()
     except ValueError:
         value = None
-    return *outcome(row["id"], answer.status, value), retry_pause(row["attempts"])
+    state, code = outcome(row["id"], answer.status, value)
+    pause = max(retry_pause(row["attempts"]), asked_pause(answer.retry_after, value))
+    return Result(state, code, pause, code == "UNEXPECTED_ANSWER")
 
 
 async def step(db, services: Services) -> bool:
@@ -96,14 +116,15 @@ async def step(db, services: Services) -> bool:
            RETURNING organization, id, grant_id, body, created_at, attempts""")  # noqa: S608 - a constant
     if row is None:
         return False
-    state, code, pause = await attempt(services, row)
+    result = await attempt(services, row)
+    # Nothing is given up without a person: after its time, a message is held.
     await db.execute(
-        f"""UPDATE outbox SET
-               state = CASE WHEN $4 = 'queued' AND created_at < clock_timestamp() - interval '{KEEP_TRYING}'
-                            THEN 'failed' ELSE $4 END,
-               code = $5, due_at = clock_timestamp() + make_interval(secs => $6)
-           WHERE organization = $1 AND id = $2 AND attempts = $3""",  # noqa: S608 - a constant
-        row["organization"], row["id"], row["attempts"], state, code, pause)
+        """UPDATE outbox SET
+               state = CASE WHEN $4 = 'queued' AND try_until < clock_timestamp() THEN 'held' ELSE $4 END,
+               code = $5, due_at = clock_timestamp() + make_interval(secs => $6),
+               uncertain = $4 <> 'accepted' AND (uncertain OR $7)
+           WHERE organization = $1 AND id = $2 AND attempts = $3""",
+        row["organization"], row["id"], row["attempts"], result.state, result.code, result.pause, result.uncertain)
     return True
 
 
@@ -123,6 +144,7 @@ async def grant_state(services: Services, grant: uuid.UUID, provider: str, desti
     the ID came from a page, and an ID alone says nothing about what the grant is for."""
     states = await asyncio.to_thread(services.grant_states, [str(grant)])
     found = states.grants[0]
+    # Every grant has the direction "call". Compare found.directions too if your plugin needs "return".
     if (found.consumer, found.provider, found.interface, found.major, found.destination_id) != (
             PLUGIN, provider, INTERFACE, MAJOR, destination):
         return "unknown", "GRANT_UNKNOWN"
@@ -146,17 +168,18 @@ async def overview(request: Request) -> Response:
         connection = {"provider": chosen["provider"], "destination": chosen["destination"],
                       "state": grant, "reason": reason}
     rows = await state.db.fetch(
-        """SELECT id, body, state, code, attempts FROM outbox WHERE organization = $1
+        """SELECT id, body, state, code, attempts, uncertain FROM outbox WHERE organization = $1
            ORDER BY created_at DESC, id LIMIT 20""", who.organization)
     return JSONResponse({"connection": connection, "messages": [
         {"id": str(row["id"]), "text": row["body"], "state": row["state"], "code": row["code"],
-         "attempts": row["attempts"]} for row in rows]})
+         "attempts": row["attempts"], "mayHaveArrived": row["uncertain"]} for row in rows]})
 
 
 @guarded
 async def connect(request: Request) -> Response:
-    """Remember which grant the organization uses. The grant is the authority; this is only the choice.
-    In your plugin, give this its own route and permission if not every member may choose (skill add-permission)."""
+    """Remember which grant the organization uses. The grant is the authority; this is only the choice, and it decides
+    which application receives the organization's new messages. In your plugin, give it its own route and permission if
+    not every member may choose (skill add-permission)."""
     state = request.app.state
     who = await member(state.authority, request.headers)
     value = strict_object(await body(request), "grantId", "provider", "destination")
@@ -196,3 +219,22 @@ async def submit(request: Request) -> Response:
     if row is None or row["body"] != text:  # No connection yet, or the ID was used for another text.
         raise Fault("INVALID_REQUEST")
     return JSONResponse({"id": str(message), "state": row["state"]})
+
+
+@guarded
+async def decide(request: Request) -> Response:
+    """What a person decides about a held message: try it again, or give it up. Trying again keeps the grant and the
+    deliveryId, so it has one effect also when an earlier attempt arrived after all."""
+    state = request.app.state
+    who = await member(state.authority, request.headers)
+    message = identifier(request.path_params["message"])
+    wanted = strict_object(await body(request), "state")["state"]
+    if wanted not in ("queued", "discarded"):
+        raise Fault("INVALID_REQUEST")
+    changed = await state.db.fetchval(
+        """UPDATE outbox SET state = $3, due_at = clock_timestamp(), try_until = clock_timestamp() + interval '7 days'
+           WHERE organization = $1 AND id = $2 AND state = 'held' RETURNING state""",
+        who.organization, message, wanted)
+    if changed is None:
+        raise Fault("INVALID_REQUEST")
+    return JSONResponse({"id": str(message), "state": changed})

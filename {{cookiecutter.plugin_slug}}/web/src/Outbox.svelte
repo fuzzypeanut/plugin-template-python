@@ -6,7 +6,7 @@
   type Provider = {pluginId: string; name: string}
   type Destination = {destinationId: string; label: string; availability: string}
   type Connection = {provider: string; destination: string; state: string | null; reason: string | null}
-  type Message = {id: string; text: string; state: string; code: string | null}
+  type Message = {id: string; text: string; state: string; code: string | null; mayHaveArrived: boolean}
   const INTERFACE = 'fp.mail.receiver', MAJOR = 1
 
   let {context}: {context: MountContext} = $props()
@@ -17,6 +17,10 @@
   let connection = $state<Connection | null>(null)
   let messages = $state<Message[]>([])
   let draft = $state('')
+  // A repeat after a lost answer must be the same message and the same request, so both keep their ID until they are
+  // done or their content changes.
+  let pending = {id: '', text: ''}
+  let asked = {id: '', provider: '', destination: ''}
   let status = $state<{kind: 'loading' | 'success' | 'error'; text: string} | null>({kind: 'loading', text: 'Loading…'})
 
   const states: Record<string, string> = {
@@ -58,13 +62,16 @@
 
   async function connect(event: SubmitEvent) {
     event.preventDefault()
+    if (asked.provider !== provider || asked.destination !== destination) {
+      asked = {id: crypto.randomUUID(), provider, destination}
+    }
     try {
       // The platform creates the request, after it has checked this person's right to manage connections. It allows
       // nothing until someone confirms it in the Administrative Shell.
       const answer = await fetch('/api/v1/services/grants', {
         method: 'POST', signal: context.signal, redirect: 'error',
         headers: {'Content-Type': 'application/json', 'X-FP-Organization': context.organization},
-        body: JSON.stringify({requestId: crypto.randomUUID(), consumer: context.route.split('/').pop(), provider,
+        body: JSON.stringify({requestId: asked.id, consumer: context.route.split('/').pop(), provider,
           interface: INTERFACE, major: MAJOR, destinationId: destination, directions: ['call']}),
       })
       if (answer.status === 403) return fail('You may not manage connections between applications.')
@@ -73,6 +80,7 @@
       await context.request('/connection', {
         method: 'PUT', body: JSON.stringify({grantId, provider, destination}), signal: context.signal,
       })
+      asked = {id: '', provider: '', destination: ''}
       await refresh()
       status = {kind: 'success', text: 'Requested. Confirm it in the Administrative Shell under Connections.'}
     } catch { fail('The connection could not be requested. Try again later.') }
@@ -80,14 +88,25 @@
 
   async function send(event: SubmitEvent) {
     event.preventDefault()
+    if (pending.text !== draft) pending = {id: crypto.randomUUID(), text: draft}
     try {
-      await context.request(`/outbox/${crypto.randomUUID()}`, {
+      await context.request(`/outbox/${pending.id}`, {
         method: 'PUT', body: JSON.stringify({text: draft}), signal: context.signal,
       })
       draft = ''
+      pending = {id: '', text: ''}
       await refresh()
       status = {kind: 'success', text: 'Stored. It is sent as soon as the other application takes it.'}
     } catch { fail('The message was not stored. Try again later.') }
+  }
+
+  async function decide(message: Message, state: 'queued' | 'discarded') {
+    try {
+      await context.request(`/outbox/${message.id}/state`, {
+        method: 'PUT', body: JSON.stringify({state}), signal: context.signal,
+      })
+      await refresh()
+    } catch { fail('The decision was not stored. Try again later.') }
   }
 
   load()
@@ -127,7 +146,14 @@
   {#if messages.length}
     <ul>
       {#each messages as message (message.id)}
-        <li>{message.text}: {message.state}{message.code ? ` (${message.code})` : ''}</li>
+        <li>
+          {message.text}: {message.state}{message.code ? ` (${message.code})` : ''}
+          {#if message.mayHaveArrived}It may have arrived already.{/if}
+          {#if message.state === 'held'}
+            <button class="fp-button" type="button" onclick={() => decide(message, 'queued')}>Try again: {message.text}</button>
+            <button class="fp-button" type="button" onclick={() => decide(message, 'discarded')}>Give up: {message.text}</button>
+          {/if}
+        </li>
       {/each}
     </ul>
   {/if}

@@ -29,7 +29,7 @@ CREATE TABLE mail_delivery (
     sender text NOT NULL,
     subject text NOT NULL,
     body text NOT NULL,
-    attachments jsonb NOT NULL,
+    incomplete boolean NOT NULL,
     received_at timestamptz NOT NULL,
     stored_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     PRIMARY KEY (organization, caller, delivery),

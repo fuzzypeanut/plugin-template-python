@@ -43,6 +43,7 @@ This repository is a cookiecutter template. `{{cookiecutter.plugin_slug}}/` is t
 | `hooks/post_gen_project.py` | Installs the chosen license, removes the frontend for `kind=provider` and the files of examples that were not chosen, prints next steps |
 | `{{cookiecutter.plugin_slug}}/` | The generated plugin project |
 | `tools/check-template.sh` | Render checks (default, awkward and invalid answers, provider, examples) |
+| `test-receiver/` | Tests only: builds a signed receiver of email with faults from this template, for Mail's tests |
 | `tools/generated.sh` | CI: commit a rendered project so its release tools can run |
 | `.github/workflows/template.yml` | Render checks, the generated suite, release images, release dry run and install, on both architectures |
 | `.github/workflows/compat-latest.yml` | Weekly: both kinds against the latest platform (`tests/compat.sh latest`) |

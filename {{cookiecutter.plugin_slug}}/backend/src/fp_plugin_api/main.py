@@ -142,6 +142,7 @@ def application(settings: dict{% if cookiecutter.example == "none" %}[str, str]{
 {%- elif cookiecutter.example == "uses-service" %}
             Route(PREFIX + "/outbox", outbox.overview, methods=["GET"]),
             Route(PREFIX + "/outbox/{message}", outbox.submit, methods=["PUT"]),
+            Route(PREFIX + "/outbox/{message}/state", outbox.decide, methods=["PUT"]),
             Route(PREFIX + "/connection", outbox.connect, methods=["PUT"]),
 {%- endif %}
             Route("/health", guarded(health), methods=["GET"]),

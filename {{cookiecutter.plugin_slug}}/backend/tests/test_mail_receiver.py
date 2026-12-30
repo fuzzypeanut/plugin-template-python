@@ -34,11 +34,34 @@ def test_the_size_counts_text_html_and_attachments():
 @pytest.mark.parametrize("changes", [
     {"deliveryId": "x"}, {"contentDigest": "A" * 64}, {"contentDigest": 1}, {"messageId": "a b"}, {"test": "false"},
     {"receivedAt": "2026-01-02T03:04:05"}, {"attachments": None}, {"headers": []}, {"text": {"value": 1}},
-    {"text": {"bytes": -1}}, {"correlation": None},
+    {"text": {"bytes": -1}}, {"receivedAt": 1},
 ])
 def test_refuses_what_the_contract_does_not_allow(changes):
     with pytest.raises(Refusal, match="MESSAGE_REJECTED"):
         read(**changes)
+
+
+def test_a_correlation_is_only_a_hint():
+    assert read(correlation="c" * 200).correlation == "c" * 200
+    for unusable in ("c" * 201, "", "a b", 1, None):
+        assert read(correlation=unusable).correlation is None
+
+
+@pytest.mark.parametrize(("changes", "incomplete"), [
+    ({}, False),
+    ({"text": {"value": "ab", "bytes": 2}, "html": {"bytes": 9}}, False),
+    ({"text": {"value": "ab", "bytes": 9, "truncated": True}}, True),
+    ({"text": {"bytes": 9}}, True),
+    ({"html": {"value": "<p>ab</p>", "bytes": 9}}, True),
+])
+def test_missing_content_is_marked(changes, incomplete):
+    assert read(**changes).incomplete is incomplete
+
+
+def test_every_form_of_an_rfc_3339_time_is_accepted():
+    for text in ("2026-01-02t03:04:05z", "2016-12-31T23:59:60Z", "2016-12-31T23:59:60.5+00:00",
+                 "2026-01-02T03:04:05.123Z"):
+        assert read(receivedAt=text).received_at.tzinfo is not None
 
 
 def test_refuses_what_is_no_object():

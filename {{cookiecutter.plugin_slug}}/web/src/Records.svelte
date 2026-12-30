@@ -2,7 +2,7 @@
   import type {MountContext} from './context'
 
   // The example of a provided service: records that a mail application delivered (backend mail_receiver.py).
-  type MailRecord = {id: string; destination: string; test: boolean; subject: string; sender: string; messages: number}
+  type MailRecord = {id: string; destination: string; test: boolean; subject: string; sender: string; messages: number; incomplete: boolean}
   type Destination = {destinationId: string; label: string; availability: 'available' | 'unavailable'}
 
   let {context}: {context: MountContext} = $props()
@@ -60,7 +60,7 @@
       <tbody>
         {#each records as record (record.id)}
           <tr>
-            <td>{record.test ? 'Test: ' : ''}{record.subject || 'No subject'}</td>
+            <td>{record.test ? 'Test: ' : ''}{record.subject || 'No subject'}{record.incomplete ? ' (parts of the message are missing here)' : ''}</td>
             <td>{record.sender || 'Unknown'}</td><td>{record.destination}</td><td>{record.messages}</td>
           </tr>
         {/each}

@@ -107,6 +107,26 @@
         }
       }
     },
+    "/api/v1/plugins/{{ cookiecutter.plugin_id }}/outbox/{messageId}/state": {
+      "put": {
+        "operationId": "decideMessage",
+        "description": "Try a held message again with the same grant and ID, or give it up. 400 when it is not held.",
+        "security": [{"delegation": []}],
+        "parameters": [{"name": "messageId", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Decision"}}}
+        },
+        "responses": {
+          "200": {"description": "The message", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Submitted"}}}},
+          "400": {"$ref": "#/components/responses/Error"},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "503": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
     "/api/v1/plugins/{{ cookiecutter.plugin_id }}/connection": {
       "put": {
         "operationId": "chooseConnection",
@@ -148,7 +168,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["id", "destination", "test", "subject", "sender", "messages", "createdAt"],
+              "required": ["id", "destination", "test", "subject", "sender", "messages", "incomplete", "createdAt"],
               "properties": {
                 "id": {"type": "string", "format": "uuid"},
                 "destination": {"type": "string"},
@@ -156,6 +176,7 @@
                 "subject": {"type": "string", "description": "From the message; empty when it had none"},
                 "sender": {"type": "string", "description": "As stated in the message, not verified; empty when it had none"},
                 "messages": {"type": "integer", "minimum": 1},
+                "incomplete": {"type": "boolean", "description": "Content of a message was not kept"},
                 "createdAt": {"type": "string", "format": "date-time"}
               }
             }
@@ -207,13 +228,19 @@
         "required": ["text"],
         "properties": {"text": {"type": "string", "minLength": 1, "maxLength": 200}}
       },
+      "Decision": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["state"],
+        "properties": {"state": {"enum": ["queued", "discarded"]}}
+      },
       "Submitted": {
         "type": "object",
         "additionalProperties": false,
         "required": ["id", "state"],
         "properties": {
           "id": {"type": "string", "format": "uuid"},
-          "state": {"enum": ["queued", "accepted", "held", "failed"]}
+          "state": {"enum": ["queued", "accepted", "held", "failed", "discarded"]}
         }
       },
       "Outbox": {
@@ -228,13 +255,14 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["id", "text", "state", "code", "attempts"],
+              "required": ["id", "text", "state", "code", "attempts", "mayHaveArrived"],
               "properties": {
                 "id": {"type": "string", "format": "uuid"},
                 "text": {"type": "string"},
-                "state": {"enum": ["queued", "accepted", "held", "failed"]},
+                "state": {"enum": ["queued", "accepted", "held", "failed", "discarded"]},
                 "code": {"type": ["string", "null"]},
-                "attempts": {"type": "integer", "minimum": 0}
+                "attempts": {"type": "integer", "minimum": 0},
+                "mayHaveArrived": {"type": "boolean", "description": "The outcome of an earlier attempt is not known"}
               }
             }
           }

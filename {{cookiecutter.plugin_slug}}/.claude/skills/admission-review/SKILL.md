@@ -36,6 +36,8 @@ command output). Do not mark an item passed without checking it.
   `Route` in `backend/src/fp_plugin_api/main.py`).
 - A call of another plugin takes organization, plugin and destination only from the verified call, asks `still_allowed`
   before a lasting effect, and gives a repeated operation ID one effect.
+- The people who may open or close a destination, choose the application that receives data, or read what arrived are the
+  ones that the plugin means: the examples allow all three to every member with `<plugin id>.use`.
 - The plugin starts and stays healthy without any provider of what it consumes.
 - Every SQL statement is scoped by organization (and subject for personal data).
 - No secrets, tokens or member content in logs or error bodies.

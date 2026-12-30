@@ -11,9 +11,11 @@ CREATE TABLE outbox (
     id uuid NOT NULL,
     grant_id uuid NOT NULL,
     body text NOT NULL,
-    state text NOT NULL DEFAULT 'queued' CHECK (state IN ('queued', 'accepted', 'held', 'failed')),
+    state text NOT NULL DEFAULT 'queued' CHECK (state IN ('queued', 'accepted', 'held', 'failed', 'discarded')),
     code text,
     attempts integer NOT NULL DEFAULT 0,
+    uncertain boolean NOT NULL DEFAULT false,
+    try_until timestamptz NOT NULL DEFAULT clock_timestamp() + interval '7 days',
     due_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     PRIMARY KEY (organization, id)

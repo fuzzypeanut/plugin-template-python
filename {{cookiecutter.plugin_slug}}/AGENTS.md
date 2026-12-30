@@ -38,7 +38,9 @@ feature, and treat its contract as public: change it only compatibly, or publish
 
 It also contains the example of a **provided service**: it implements the platform interface `fp.mail.receiver` on the
 route `mail-receiver`, with two destinations, and makes a record of each email that a mail application delivers
-(`backend/src/fp_plugin_api/mail_receiver.py`). Section 6 has the rules for calls of other plugins.
+(`backend/src/fp_plugin_api/mail_receiver.py`). It keeps only the plain text that comes with a delivery, refuses attachments
+and marks what is incomplete. A real receiver must fetch the missing parts from a durable job, because the mail
+application may remove its copy 7 days after the acceptance. Section 6 has the rules for calls of other plugins.
 {%- elif cookiecutter.example == "uses-service" %}
 
 It also contains the example of a **used service**: an administrator chooses an application that provides
@@ -56,15 +58,15 @@ involved (`compat/README.md`).
 
 When documents disagree, this order wins:
 
-1. The platform contracts at the commit this plugin pins (`04a33ebc7639f244c99ed717c98a34753685cf39`):
-   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
-   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/authorization/v1.openapi.json)
-   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
-   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/identity/v1.md)
-   - [Application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/ai/v1.md): only when you adopt them
-   - [Calls between applications](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/services/v1.md): when you provide a service to other plugins or use one
-   - [Settings v1](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/contracts/settings/README.md): server, organization and personal settings, when you add any
-   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/04a33ebc7639f244c99ed717c98a34753685cf39/components/design-system/README.md#public-css-03)
+1. The platform contracts at the commit this plugin pins (`0a658123b8d46d0399fb6b19a85bc61f9caeb90d`):
+   - [Plugin manifest 1.0.0](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/plugin-manifest.md) and its schema (vendored at `contracts/plugin-manifest.schema.json`)
+   - [Authorization for workloads](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/authorization/v1.openapi.json)
+   - [Shell mount API](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/shell/v1.openapi.yaml), mirrored in `web/src/context.ts`
+   - [Identity: workload readiness proofs](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/identity/v1.md)
+   - [Application navigation](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/application-navigation-v1.md), [AI tools](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/ai/v1.md): only when you adopt them
+   - [Calls between applications](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/services/v1.md): when you provide a service to other plugins or use one
+   - [Settings v1](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/contracts/settings/README.md): server, organization and personal settings, when you add any
+   - [Public CSS 0.3](https://github.com/fuzzypeanut/fuzzypeanut/blob/0a658123b8d46d0399fb6b19a85bc61f9caeb90d/components/design-system/README.md#public-css-03)
 2. This file.
 3. The code and tests in this repository.
 4. Everything else: blog posts, other plugins, your memory of other frameworks.

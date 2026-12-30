@@ -35,7 +35,10 @@ async def by_grant(services: Services, headers: Headers, method: str, operation:
 
 
 async def still_allowed(services: Services, call: ServiceCall) -> bool:
-    """Whether a lasting effect is still allowed: asks again when the verification is no longer fresh."""
+    """Whether a lasting effect is still allowed: asks again when the verification is no longer fresh.
+    A verification does not say whether this application was disabled meanwhile. If an effect must never follow a
+    disabling, for example a payment or a deletion, ask services.grant_states directly before the commit, even when the
+    verification is fresh. A short gap up to the commit remains."""
     if call.current:
         return True
     try:

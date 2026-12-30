@@ -22,10 +22,9 @@ for the whole route prefix. A second permission therefore needs a second route r
    below `/api/v1/plugins/<plugin id>` with the old one. Two routes with the same prefix and a common method are
    refused. Check that no path of the old route falls below the new prefix by accident.
 3. **Backend**: in `backend/src/fp_plugin_api/plugin.py` add constants for the new route ID, permission and prefix.
-   `member` takes the route; let it take the permission too, and call it with the pair that matches the handler's
-   route. A handler must check the permission of the route it is mounted under, not a stronger or weaker one.
-4. **Fixture**: extend `tests/fixtures/authorization.py` so it accepts the new `(action, resource id)` pair and
-   still rejects mismatches. The fixture must keep proving the plugin asks the exact question.
+   Call `member` with the route ID and the permission that match the handler's route. A handler must check the permission of the route it is mounted under, not a stronger or weaker one.
+4. **Fixture**: add the new pair to `FIXTURE_ROUTES` where `tests/run.sh` starts `tests/fixtures/authorization.py`, for
+   example `-e FIXTURE_ROUTES=api:use,admin:manage` (route ID and the last part of the permission). The fixture must keep proving the plugin asks the exact question.
 5. **Tests**: a member allowed for one permission and denied for the other gets 403 on the other route.
 6. Requesting a new permission requires operator re-approval on upgrade. Mention it in the release notes.
 7. Run `bash tests/run.sh`.

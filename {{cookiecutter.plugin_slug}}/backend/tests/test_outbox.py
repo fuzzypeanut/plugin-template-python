@@ -6,7 +6,7 @@ import uuid
 import pytest
 from fuzzypeanut_sdk.services import Answer, Refused, Retry, Unavailable, Unknown
 
-from fp_plugin_api.outbox import attempt, delivery, outcome
+from fp_plugin_api.outbox import asked_pause, attempt, delivery, outcome
 
 ROW = {"id": uuid.uuid4(), "grant_id": uuid.uuid4(), "body": "Hello", "attempts": 1,
        "created_at": datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC)}
@@ -45,7 +45,18 @@ def answer(status, value):
     (Refused("GRANT_WITHDRAWN"), "held", "GRANT_WITHDRAWN"),
 ])
 def test_every_answer_has_a_state(result, state, code):
-    assert asyncio.run(attempt(Platform(result), ROW))[:2] == (state, code)
+    found = asyncio.run(attempt(Platform(result), ROW))
+    assert (found.state, found.code) == (state, code)
+    assert found.uncertain == (code in ("OUTCOME_UNKNOWN", "UNEXPECTED_ANSWER"))
+
+
+def test_the_provider_can_ask_for_a_longer_pause():
+    assert asked_pause("30", None) == 30
+    assert asked_pause("30", {"retryAfterSeconds": 60}) == 60
+    assert asked_pause("x", {"retryAfterSeconds": "60"}) == 0
+    assert asked_pause("999999999", {}) == 86400
+    busy = Answer(503, b'{"code": "RECEIVER_BUSY", "retryAfterSeconds": 600}', None, None, None)
+    assert asyncio.run(attempt(Platform(busy), ROW)).pause == 600
 
 
 def test_a_code_from_outside_is_bounded():

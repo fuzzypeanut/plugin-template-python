@@ -29,15 +29,17 @@ import threading
 import time
 
 PLUGIN = os.environ["FIXTURE_PLUGIN_ID"]
-EXPECTED_ACTION = PLUGIN + ".use"
-ROUTES = os.environ.get("FIXTURE_ROUTES", "api").split(",")
+# Each route ID of plugin.json with the last part of its permission.
+ROUTES = dict(pair.split(":") for pair in os.environ.get("FIXTURE_ROUTES", "api:use").split(","))
 SERVICES = os.environ.get("FIXTURE_SERVICES") == "1"
 GRANT_CALL = re.compile(r"/internal/v1/services/grants/([0-9a-f-]{36})(/.+)")
 # The operations of fp.mail.receiver that its contract marks with x-fp-service-call: call.
 CALLABLE = {("GET", "/destination"), ("POST", "/deliveries")}
+# The return operation, which the provider calls at the mail application.
+PART = re.compile(r"/deliveries/([0-9a-f-]{36})/parts/([A-Za-z0-9._:-]{1,128})\?offset=(\d+)&length=(\d+)")
 lock = threading.Lock()
 used, tokens, requests, received = set(), {}, [], set()
-script = {"providers": [], "grants": {}, "applicationActive": True, "answers": []}
+script = {"providers": [], "grants": {}, "applicationActive": True, "answers": [], "parts": {}}
 
 
 def b64(data: bytes) -> str:
@@ -124,13 +126,13 @@ class Handler(BaseHTTPRequestHandler):
         except (KeyError, ValueError, IndexError, TypeError, AttributeError):
             return self.answer(401, {"code": "UNAUTHENTICATED"})
         resource = check.get("resource", {})
+        # A token names the route it was issued for, as a delegation does. Without one it is the route "api".
+        route = token.get("fixture_route", "api")
         right_question = (
-            check.get("action") == EXPECTED_ACTION
+            route in ROUTES and check.get("action") == f"{PLUGIN}.{ROUTES[route]}"
             and check.get("organizationId") == token.get("organization_id") == resource.get("organizationId")
             and resource.get("owner") == PLUGIN and resource.get("type") == "platform.route"
-            # A token names the route it was issued for, as a delegation does. Without one it is the route "api".
-            and resource.get("id") == token.get("fixture_route", "api") and resource.get("id") in ROUTES
-            and resource.get("capabilityVersion") == "1.0.0"
+            and resource.get("id") == route and resource.get("capabilityVersion") == "1.0.0"
         )
         if not right_question:
             print("FIXTURE wrong authorization question:", json.dumps(check), flush=True)
@@ -205,13 +207,16 @@ class PrivateGateway(Handler):
                       for grant in json.loads(data)["grantIds"]]
             return self.answer(200, {"applicationActive": now["applicationActive"], "grants": states}, platform)
         target = GRANT_CALL.fullmatch(self.path)
-        if not target or (self.command, target[2]) not in CALLABLE:
+        part = PART.fullmatch(target[2]) if target and self.command == "GET" else None
+        if not target or not (part or (self.command, target[2]) in CALLABLE):
             print("FIXTURE unknown operation:", self.command, self.path, flush=True)
             return self.failure(403, "refused", "OPERATION_UNKNOWN")
         grant = now["grants"].get(target[1], {"state": "unknown", "reason": "GRANT_UNKNOWN"})
         if grant["state"] != "valid":
             kind = "unavailable" if grant["state"] == "paused" else "refused"
             return self.failure(503 if kind == "unavailable" else 403, kind, grant["reason"])
+        if part:
+            return self.part(now["parts"].get(part[2]), int(part[3]), int(part[4]))
         body = json.loads(data) if data else {}
         with lock:
             requests.append({"grantId": target[1], "operation": target[2], "body": body})
@@ -225,6 +230,22 @@ class PrivateGateway(Handler):
         self.answer(answer.get("status", 200), answer.get("body", {
             "deliveryId": body.get("deliveryId"), "disposition": "already-accepted" if known else "accepted"}),
             {"X-FP-Service-Result": "provider"})
+
+
+    def part(self, text, offset, length):
+        """A range of a part of a delivery: tests give the parts as text."""
+        content = (text or "").encode()
+        if text is None or not 1 <= length <= 2097152 or offset >= len(content):
+            code = "PART_UNKNOWN" if text is None else "RANGE_INVALID"
+            return self.answer(404 if text is None else 416, {"code": code}, {"X-FP-Service-Result": "provider"})
+        data = content[offset:offset + length]
+        self.send_response(200)
+        for name, value in (("Content-Type", "application/octet-stream"), ("Content-Length", str(len(data))),
+                            ("Content-Range", f"bytes {offset}-{offset + len(data) - 1}/{len(content)}"),
+                            ("X-FP-Service-Result", "provider")):
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(data)
 
 
 def listen(port, handler, name):
