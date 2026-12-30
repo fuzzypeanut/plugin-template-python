@@ -30,7 +30,7 @@ jobs:
       - name: License policy and inventory
         run: |
           bash tools/licenses.sh
-          git diff --exit-code THIRD_PARTY_LICENSES.md || {
-            echo "::error::THIRD_PARTY_LICENSES.md is out of date. Run bash tools/licenses.sh and commit the result."
+          git diff --exit-code THIRD_PARTY_LICENSES.md THIRD-PARTY-NOTICES.txt || {
+            echo "::error::THIRD_PARTY_LICENSES.md or THIRD-PARTY-NOTICES.txt is out of date. Run bash tools/licenses.sh and commit the result."
             exit 1
           }

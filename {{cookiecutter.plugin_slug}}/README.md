@@ -101,4 +101,5 @@ with the values from the release notes:
 
 ## License
 
-{{ cookiecutter.license }}. See [LICENSE](LICENSE) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+{{ cookiecutter.license }}. See [LICENSE](LICENSE), [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+and the license texts in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

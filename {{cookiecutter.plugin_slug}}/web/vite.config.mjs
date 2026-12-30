@@ -1,5 +1,6 @@
 import {defineConfig} from 'vite'
 import {svelte, vitePreprocess} from '@sveltejs/vite-plugin-svelte'
+import {notices} from './notices.mjs'
 
 // The Shell loads exactly one signed, digest-bound ES module. Build a single main.js and inline the
 // component styles into it as a string; src/main.ts adopts them on mount and removes them on unmount.
@@ -16,7 +17,7 @@ export default defineConfig({
       const extra = Object.keys(bundle).filter(name => name !== 'main.js')
       if (extra.length) throw new Error(`Unexpected build outputs: ${extra.join(', ')}`)
     }
-  }],
+  }, notices()],
   build: {
     lib: {entry: 'src/main.ts', formats: ['es'], fileName: () => 'main.js'},
     rollupOptions: {output: {inlineDynamicImports: true}}

@@ -33,7 +33,7 @@ FROM gcr.io/distroless/cc-debian13@sha256:147226966a55b5d45e282d5c504872f2b0abcc
 COPY --from=build /opt/python /opt/python
 COPY --from=build /app/.venv /app/.venv
 COPY backend/migrations /usr/share/fp-plugin/migrations
-COPY LICENSE THIRD_PARTY_LICENSES.md /usr/share/licenses/plugin/
+COPY LICENSE THIRD_PARTY_LICENSES.md THIRD-PARTY-NOTICES.txt /usr/share/licenses/plugin/
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 USER 999:999
 EXPOSE 8080

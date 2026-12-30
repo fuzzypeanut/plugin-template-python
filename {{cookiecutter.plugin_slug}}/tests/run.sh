@@ -35,6 +35,9 @@ step() { printf '\n== %s\n' "$*"; }
 step "Installer output"
 bash tests/withhold-test.sh
 
+step "License texts"
+docker run --rm --network none -v "$PWD:/src:ro" "$python" python -B /src/tests/notices_test.py
+
 step "Unit tests"
 docker build --target test -q -f Dockerfile . >/dev/null
 echo "PASS pytest and ruff"

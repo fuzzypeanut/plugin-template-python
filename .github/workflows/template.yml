@@ -41,8 +41,8 @@ jobs:
         working-directory: ${{ env.PROJECT }}
         run: |
           bash tools/licenses.sh
-          git diff --exit-code THIRD_PARTY_LICENSES.md || {
-            echo "::error::The template's THIRD_PARTY_LICENSES.md is stale. Regenerate it in a generated project and copy it back."
+          git diff --exit-code THIRD_PARTY_LICENSES.md THIRD-PARTY-NOTICES.txt || {
+            echo "::error::The template's THIRD_PARTY_LICENSES.md or THIRD-PARTY-NOTICES.txt is stale. Regenerate them in a generated project and copy them back."
             exit 1
           }
       - name: Generated project compatibility (pinned platform)

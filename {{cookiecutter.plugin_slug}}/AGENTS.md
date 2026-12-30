@@ -281,7 +281,7 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
 | `tests/withhold.sh`, `tests/withhold-test.sh` | Keeps the administrator's one-time invitation out of the installer's printed output, and its test |
 | `tools/package.py` | Package, sign, verify and generate keys |
 | `tools/release.sh`, `tools/release.py` | Release steps (image, referrers, package, signed source tree) and their dry run |
-| `tools/licenses.sh` | License inventory and policy |
+| `tools/licenses.sh`, `tools/notices.py`, `licenses/reviewed/` | License policy, inventory and texts; reviewed texts for what ships none |
 | `.github/workflows/` | CI (tests on AMD64 and ARM64, licenses), DCO, history, compatibility, signed release with its dry run and install |
 
 Exact commands (run from the repository root):
@@ -291,7 +291,7 @@ bash tests/run.sh                 # everything: unit, images, service, package, 
 bash tests/compat.sh              # compatibility with the platform pinned in compat/suite.json (latest: add "latest")
 docker build --target test .      # backend lint (ruff) and unit tests (pytest)
 docker build -f web.Dockerfile .  # frontend type-check and build only
-bash tools/licenses.sh            # regenerate THIRD_PARTY_LICENSES.md and enforce the license policy
+bash tools/licenses.sh            # regenerate the license inventory and texts, and enforce the policy
 bash tools/uv.sh <args>           # uv in the pinned container, in backend/ (add, lock, run pytest)
 ```
 
@@ -354,12 +354,17 @@ If Docker reports "all predefined address pools have been fully subnetted", reru
 - This plugin is licensed `{{ cookiecutter.license }}` (`LICENSE` and `plugin.json`). Change both together.
 - Dependencies must be permissively licensed (MPL-2.0 is accepted with its notice obligations). Strong
   copyleft, source-available and undeclared licenses must not ship. `tools/licenses.sh` enforces this, and
-  CI fails when `THIRD_PARTY_LICENSES.md` is stale. Exceptions need a recorded reason in
+  CI fails when `THIRD_PARTY_LICENSES.md` or `THIRD-PARTY-NOTICES.txt` is stale. Exceptions need a recorded reason in
   `tools/license-exceptions.txt`.
 - The image also ships a language runtime and distroless Debian packages. `tools/runtime-licenses.txt`
   records them with the libraries bundled in CPython, and `tools/licenses.sh` fails if the pinned base image
   or interpreter no longer matches it. The Dockerfile deletes `_dbm` (Berkeley DB) and `_tkinter` (Tcl/Tk)
   from the interpreter; do not bring them back.
+- Whoever distributes the image must deliver the license texts. `tools/licenses.sh` writes them to `THIRD-PARTY-NOTICES.txt`:
+  Python packages, the crates and the OpenSSL inside `cryptography`, CPython with its libraries, and the Debian packages.
+  The image and the release carry the file; the frontend build puts the texts of its packages into `main.js`
+  (`web/notices.mjs`). Both fail when a text is missing. Then read the project's license, put its text into
+  `licenses/reviewed/NAME-VERSION.txt` (for the frontend `web/licenses/`), and never use a text that you did not find there.
 - The FuzzyPeanut name and logo are trademarks of the FuzzyPeanut project. Do not use them as this
   plugin's name or branding.
 

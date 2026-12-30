@@ -12,7 +12,7 @@ command output). Do not mark an item passed without checking it.
 
 - `bash tests/run.sh` ends with `All tests passed.` (includes schema validation, namespace rules, signature
   and digest verification, and the tamper check).
-- `bash tools/licenses.sh` passes and `git diff --exit-code THIRD_PARTY_LICENSES.md` is clean.
+- `bash tools/licenses.sh` passes and `git diff --exit-code THIRD_PARTY_LICENSES.md THIRD-PARTY-NOTICES.txt` is clean.
 
 ## Registry admission checks (contracts/plugin-manifest.md)
 

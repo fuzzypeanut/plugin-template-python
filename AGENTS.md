@@ -19,7 +19,7 @@ This repository is a cookiecutter template. `{{cookiecutter.plugin_slug}}/` is t
   answers. That is why the backend package is always `fp-plugin-api` and the npm package is always `fp-plugin-web`.
   To change dependencies, edit the manifests in a generated project, regenerate the lockfiles there in the
   pinned containers (`bash tools/uv.sh lock`, `npm install` in the pinned Node image), and copy them back. Then copy back that project's regenerated
-  `THIRD_PARTY_LICENSES.md` too (CI checks it).
+  `THIRD_PARTY_LICENSES.md` and `THIRD-PARTY-NOTICES.txt` too (CI checks them).
 - **Platform pins move together** (SDK commit, vendored schema, provisioning copy, mount contract mirror,
   contract links in the project `AGENTS.md`). Follow the generated project's `update-platform-sdk` skill,
   applied here.

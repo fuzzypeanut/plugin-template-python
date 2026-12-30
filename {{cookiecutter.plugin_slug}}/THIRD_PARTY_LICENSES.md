@@ -19,6 +19,39 @@ runtime table tools/runtime-licenses.txt (checked against the pinned runtime bas
 | pypi | starlette | 1.10.0 | BSD-3-Clause |
 | pypi | typing_extensions | 4.16.0 | PSF-2.0 |
 | pypi | uvicorn | 0.56.0 | BSD-3-Clause |
+| crate (in cryptography) | asn1 | 0.25.1 | BSD-3-Clause |
+| crate (in cryptography) | asn1_derive | 0.25.1 | BSD-3-Clause |
+| crate (in cryptography) | base64 | 0.23.1 | MIT OR Apache-2.0 |
+| crate (in cryptography) | bitflags | 2.13.2 | MIT OR Apache-2.0 |
+| crate (in cryptography) | cc | 1.12.0 | MIT OR Apache-2.0 |
+| crate (in cryptography) | cfg-if | 1.0.5 | MIT OR Apache-2.0 |
+| crate (in cryptography) | find-msvc-tools | 0.1.16 | MIT OR Apache-2.0 |
+| crate (in cryptography) | foreign-types-shared | 0.1.1 | MIT OR Apache-2.0 |
+| crate (in cryptography) | foreign-types | 0.3.2 | MIT OR Apache-2.0 |
+| crate (in cryptography) | heck | 0.5.0 | MIT OR Apache-2.0 |
+| crate (in cryptography) | itoa | 1.0.19 | MIT OR Apache-2.0 |
+| crate (in cryptography) | libc | 0.2.191 | MIT OR Apache-2.0 |
+| crate (in cryptography) | once_cell | 1.21.4 | MIT OR Apache-2.0 |
+| crate (in cryptography) | openssl-macros | 0.1.1 | MIT OR Apache-2.0 |
+| crate (in cryptography) | openssl-sys | 0.9.118 | MIT |
+| crate (in cryptography) | openssl | 0.10.82 | Apache-2.0 |
+| crate (in cryptography) | pem | 4.0.0 | MIT |
+| crate (in cryptography) | pkg-config | 0.3.34 | MIT OR Apache-2.0 |
+| crate (in cryptography) | portable-atomic | 1.15.0 | Apache-2.0 OR MIT |
+| crate (in cryptography) | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
+| crate (in cryptography) | pyo3-build-config | 0.30.1 | MIT OR Apache-2.0 |
+| crate (in cryptography) | pyo3-ffi | 0.30.1 | MIT OR Apache-2.0 |
+| crate (in cryptography) | pyo3-macros-backend | 0.30.1 | MIT OR Apache-2.0 |
+| crate (in cryptography) | pyo3-macros | 0.30.1 | MIT OR Apache-2.0 |
+| crate (in cryptography) | pyo3 | 0.30.1 | MIT OR Apache-2.0 |
+| crate (in cryptography) | quote | 1.0.47 | MIT OR Apache-2.0 |
+| crate (in cryptography) | self_cell | 1.3.0 | Apache-2.0 OR GPL-2.0-only |
+| crate (in cryptography) | shlex | 2.0.1 | MIT OR Apache-2.0 |
+| crate (in cryptography) | syn | 2.0.119 | MIT OR Apache-2.0 |
+| crate (in cryptography) | syn | 3.0.10 | MIT OR Apache-2.0 |
+| crate (in cryptography) | target-lexicon | 0.13.6 | Apache-2.0 WITH LLVM-exception |
+| crate (in cryptography) | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
+| crate (in cryptography) | vcpkg | 0.2.15 | MIT OR Apache-2.0 |
 | npm | @esbuild/aix-ppc64 | 0.28.1 | MIT |
 | npm | @esbuild/android-arm | 0.28.1 | MIT |
 | npm | @esbuild/android-arm64 | 0.28.1 | MIT |
@@ -131,6 +164,7 @@ runtime table tools/runtime-licenses.txt (checked against the pinned runtime bas
 | runtime | xz (in cpython) | 5.8.4 | 0BSD |  |
 | runtime | zlib (in cpython) | 1.4 | Zlib |  |
 | runtime | zstd (in cpython) | 1.6.0 | BSD-3-Clause |  |
+| runtime | openssl (in cryptography) | 4.1.1 | Apache-2.0 |  |
 | deb | base-files | 13.8+deb13u8 | GPL-2.0-or-later | Data files only (os-release, common license texts); no code is linked. |
 | deb | ca-certificates | 20250419+deb13u1 | MPL-2.0 |  |
 | deb | gcc-14-base | 14.2.0-19 | GPL-3.0-or-later WITH GCC-exception-3.1 | Documentation directory only. |

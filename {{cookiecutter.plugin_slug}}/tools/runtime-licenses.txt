@@ -19,6 +19,8 @@ runtime | libuuid (in cpython) | 1.0.3 | BSD-3-Clause |
 runtime | xz (in cpython) | 5.8.4 | 0BSD |
 runtime | zlib (in cpython) | 1.4 | Zlib |
 runtime | zstd (in cpython) | 1.6.0 | BSD-3-Clause |
+# The cryptography wheel links its own OpenSSL (its SBOM names the version) next to the crates that licenses.py lists.
+runtime | openssl (in cryptography) | 4.1.1 | Apache-2.0 |
 # Debian packages of the runtime base image (gcr.io/distroless/cc-debian13, pinned by digest in Dockerfile).
 # Licenses read from each package's /usr/share/doc/<package>/copyright in that image.
 deb | base-files | 13.8+deb13u8 | GPL-2.0-or-later | Data files only (os-release, common license texts); no code is linked.

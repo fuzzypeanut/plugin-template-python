@@ -86,7 +86,7 @@ image() {
     say "Building linux/$arch from $revision"
     # The notice bundle is what the image carries under /usr/share/licenses (Dockerfile), attached as a referrer.
     tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH" -cf "$out/$arch.notices.tar" \
-        LICENSE THIRD_PARTY_LICENSES.md
+        LICENSE THIRD_PARTY_LICENSES.md THIRD-PARTY-NOTICES.txt
     builder=fp-release-$$
     docker buildx create --name "$builder" --driver docker-container >/dev/null
     # shellcheck disable=SC2064
@@ -239,7 +239,7 @@ stage() {
         --index-key "$keys/index.key" --days "${FP_SOURCE_DAYS:-30}" --name "$(basename "$repository")" \
         "${previous[@]}" "${hosts[@]}"
     operator_values >"$out/operator.json"
-    cp LICENSE THIRD_PARTY_LICENSES.md "$out/package/"
+    cp LICENSE THIRD_PARTY_LICENSES.md THIRD-PARTY-NOTICES.txt "$out/package/"
     no_key_material "$out" "$artifacts"
     say "Staged $(field "$out/operator.json" pluginId) $version: $push@$digest"
 }

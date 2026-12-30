@@ -12,7 +12,7 @@ dbac77863d1b6989a6d69537826ed3c63b4e683ecd80270789244e8ef35c6199  {{cookiecutter
 c73f7062a0906e79e4e956375bfbf80c0c431269af194d919eb9976551b3e1b2  {{cookiecutter.plugin_slug}}/contracts/plugin-manifest.schema.json
 2b70caf69bdbc2191f52b3a2cd2cecff4c538e63b7961d05ccc5813f0a15db50  {{cookiecutter.plugin_slug}}/contracts/README.md
 6b108858ed424cbe069c90b6c479c3803934c7ea691ddf095e171f2e8cb3ef65  {{cookiecutter.plugin_slug}}/CONTRIBUTING.md
-7699a63ec455d478a802ebc228b42e63459ab600500840631b531c23d0388a48  {{cookiecutter.plugin_slug}}/.github/workflows/ci.yml
+627afa789a955ce5bbfbe031a222fad1ff6534e5bc0006ac4fd1c569507d8c39  {{cookiecutter.plugin_slug}}/.github/workflows/ci.yml
 967c765127697b342bff9b48103996ac138add35f56acdcfe63283c434625eef  {{cookiecutter.plugin_slug}}/.github/workflows/compat.yml
 293f952a7e7c8d8808876e0c2348b0893d91eb86b1ab7b09f1f555f76ac2b70b  {{cookiecutter.plugin_slug}}/.github/workflows/dco.yml
 ca3ee30fab3f9aa7f815aecc0439139b10b72d04377e0b99ade9755d5bc4ed08  {{cookiecutter.plugin_slug}}/.github/workflows/history.yml
@@ -45,13 +45,16 @@ ef74cf6f97f9ae0459b1a019a15511ee5011969fdc401791c34d0f0947c0ba24  {{cookiecutter
 29f864f94144eb3d715fdb53266e3a2de685ca3fe82e34588952173c8a9b1f8c  {{cookiecutter.plugin_slug}}/web/src/Outbox.svelte
 a04fe993345044974559de28a2d5ae9c0656d619472957cdc1164fdd06a526be  {{cookiecutter.plugin_slug}}/web/src/Records.svelte
 6cbb970b81b39dccafb717be942d791ea2aebf498b692b28162b2d16cbb09d22  {{cookiecutter.plugin_slug}}/web/tsconfig.json
-3700c10d89e6c3d178063b0d624b719aa18ab7b98f80cb85e0762fd2b93a7179  {{cookiecutter.plugin_slug}}/web/vite.config.mjs
+335baae80ecde3c3e4090ab41d4a22d57f070f9717469237ac62a91fe8415e2d  {{cookiecutter.plugin_slug}}/web/vite.config.mjs
 4424f5dda764571bc410f5cbba0547b5b5dc0f86dd403acb063e406d2c1215d0  .github/workflows/compat-latest.yml
 293f952a7e7c8d8808876e0c2348b0893d91eb86b1ab7b09f1f555f76ac2b70b  .github/workflows/dco.yml
 ca3ee30fab3f9aa7f815aecc0439139b10b72d04377e0b99ade9755d5bc4ed08  .github/workflows/history.yml
-76c48284046cebd62fe2c64b54c28513d017400ab7446ee0271ec9ad9eb67aa2  .github/workflows/template.yml
+abb17871a99b2b55cd9dfaec341ce156cc5c9534ed843f058416562b5d189739  .github/workflows/template.yml
 43d594315c4cbb7d3e7bfcb157e65e321d977fa461a5e6ec1cd81a4f7a4beda2  hooks/pre_gen_project.py
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  LICENSE
 06070d97e361d6a25387e4fb8e30babb991486d8c51b0e1d763636ff67a63667  SECURITY.md
 6511cdd9204df52c818966d65415cb633efceca37b96722d1169dc8b85f67a2e  tools/generated.sh
 a082a93bf48a2489bc02a59a110307b42f88162de131169ea344d9ed757b97d2  tools/shared.sh
+ff4be4871688f044b3758dcf98725340d8ce439d1020c9c2c00a24404814a433  {{cookiecutter.plugin_slug}}/tools/notices.py
+f3bd97758c1d8447e3c7b26284af9e70e288e2ba910bd29cab15f32dd4bf77e2  {{cookiecutter.plugin_slug}}/web/notices.mjs
+c25db8ccf7b5b791699be2306240e5d70be268d0f418780196fccd8c4ffff16e  {{cookiecutter.plugin_slug}}/tests/notices_test.py
