@@ -42,6 +42,7 @@ def without_token(method, operation, body, member):
 
 def effects(destination):
     """The messages in the records. The example stores them before it answers, so there is no job to wait for."""
+    # The page shows only the 50 newest records. Tests that make more than that need another way to count.
     return sum(item["messages"] for item in services.records(ORGANIZATION) if item["destination"] == destination)
 
 

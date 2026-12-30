@@ -59,4 +59,4 @@ ff4be4871688f044b3758dcf98725340d8ce439d1020c9c2c00a24404814a433  {{cookiecutter
 f3bd97758c1d8447e3c7b26284af9e70e288e2ba910bd29cab15f32dd4bf77e2  {{cookiecutter.plugin_slug}}/web/notices.mjs
 c25db8ccf7b5b791699be2306240e5d70be268d0f418780196fccd8c4ffff16e  {{cookiecutter.plugin_slug}}/tests/notices_test.py
 e9b6428f55c66a89d5b64a48540ab2ec3312a08da6ea3f4d7c7b556ff18a1c97  {{cookiecutter.plugin_slug}}/contracts/conformance/mail_receiver.py
-c423bc64c67fcba66687fafd1a1df410c459c8091cb1cfb53d43cb6177c011f4  {{cookiecutter.plugin_slug}}/tests/receiver_conformance.py
+e0aecd814e7ff5ef4c9e66f623ee27c931d7aeceff3573c95114592435f2e77f  {{cookiecutter.plugin_slug}}/tests/receiver_conformance.py
