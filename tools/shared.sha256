@@ -4,7 +4,7 @@
 f2c257156fe1087f866c79d1a5339d66aa1c3ee472a5c6e7ec87293a557f619c  {{cookiecutter.plugin_slug}}/backend/migrations/0002_mail_receiver.sql
 3dbedeb787c534dfee36d118a6f64ec259adf2b1b9afbcb9123dfc9f7a62c705  {{cookiecutter.plugin_slug}}/backend/migrations/0002_outbox.sql
 bc5d576f3b7c77fe113c3abdbafd31fe2c4ceb28ea685ca83b69beaf153cbba1  {{cookiecutter.plugin_slug}}/CLAUDE.md
-f654b901b1633606abe7bf83d98898f2dad757ef6322d0d2baf6ed504e18ccba  {{cookiecutter.plugin_slug}}/.claude/skills/capabilities/SKILL.md
+22b09303edcdd21f58903b1023466cba21e1fc23c31b69898acec64b5cad1670  {{cookiecutter.plugin_slug}}/.claude/skills/capabilities/SKILL.md
 335a28efb7ff6a4d407ca9a17413003d58bb2d57749072df3905b0dfbb56d8b2  {{cookiecutter.plugin_slug}}/.claude/skills/frontend-view/SKILL.md
 b623ec44ba7f08f36619bbf5b7758e2f8ca1b94e05cfbedd00df32e6f238cd44  {{cookiecutter.plugin_slug}}/.claude/skills/release/SKILL.md
 dbac77863d1b6989a6d69537826ed3c63b4e683ecd80270789244e8ef35c6199  {{cookiecutter.plugin_slug}}/compat/suite.json

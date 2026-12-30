@@ -107,7 +107,7 @@ The template's answer `example=uses-service` generates a working consumer (backe
 | `Answer` | The provider's own answer, also 404, 409 or 422. The interface says what it means. |
 
 7. While you handle a call from another plugin, name it as the parent of your own calls, so the platform can end loops.
-   Each SDK has its own way: `services.handling(call)` in Python, the field `parent` of the request in Rust.
+   Each SDK has its own way: `services.handling(call)` in Python and TypeScript, the field `parent` of the request in Rust.
 
 ## Always
 
