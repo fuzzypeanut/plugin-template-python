@@ -79,39 +79,44 @@
     if (asked.provider !== provider || asked.destination !== destination) {
       asked = {id: crypto.randomUUID(), provider, destination}
     }
+    // The choice can change while the answers are awaited. This connection stays the one that was asked for.
+    const wanted = asked
     try {
       // The platform creates the request, after it has checked this person's right to manage connections. It allows
       // nothing until someone confirms it in the Administrative Shell.
       const answer = await fetch('/api/v1/services/grants', {
         method: 'POST', signal: context.signal, redirect: 'error',
         headers: {'Content-Type': 'application/json', 'X-FP-Organization': context.organization},
-        body: JSON.stringify({requestId: asked.id, consumer: context.route.split('/').pop(), provider,
-          interface: INTERFACE, major: MAJOR, destinationId: destination, directions: ['call']}),
+        body: JSON.stringify({requestId: wanted.id, consumer: context.route.split('/').pop(), provider: wanted.provider,
+          interface: INTERFACE, major: MAJOR, destinationId: wanted.destination, directions: ['call']}),
       })
       if (answer.status === 403) return fail('You may not manage connections between applications.')
       if (!answer.ok) throw {status: answer.status}
       const {grantId} = await answer.json() as {grantId: string}
       await context.request('/connection', {
-        method: 'PUT', body: JSON.stringify({grantId, provider, destination}), signal: context.signal,
+        method: 'PUT', body: JSON.stringify({grantId, provider: wanted.provider, destination: wanted.destination}),
+        signal: context.signal,
       })
     } catch (error) {
-      if (refused(error)) asked = {id: '', provider: '', destination: ''}
+      if (refused(error) && asked === wanted) asked = {id: '', provider: '', destination: ''}
       return fail('The connection could not be requested. Try again later.')
     }
-    asked = {id: '', provider: '', destination: ''}
+    if (asked === wanted) asked = {id: '', provider: '', destination: ''}
     await changed('Requested. Confirm it in the Administrative Shell under Connections.')
   }
 
   async function send(event: SubmitEvent) {
     event.preventDefault()
     if (pending.text !== draft) pending = {id: crypto.randomUUID(), text: draft}
+    const sent = pending
     try {
-      await context.request(`/outbox/${pending.id}`, {
-        method: 'PUT', body: JSON.stringify({text: draft}), signal: context.signal,
+      await context.request(`/outbox/${sent.id}`, {
+        method: 'PUT', body: JSON.stringify({text: sent.text}), signal: context.signal,
       })
     } catch { return fail('The message may not be stored. Send it again: it is stored only once.') }
-    draft = ''
-    pending = {id: '', text: ''}
+    // Text that was typed meanwhile is the next message.
+    if (draft === sent.text) draft = ''
+    if (pending === sent) pending = {id: '', text: ''}
     await changed('Stored. It is sent as soon as the other application takes it.')
   }
 

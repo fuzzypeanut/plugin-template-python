@@ -43,7 +43,7 @@ ef74cf6f97f9ae0459b1a019a15511ee5011969fdc401791c34d0f0947c0ba24  {{cookiecutter
 36f199902d2dbd600be80ffe04daa5669e51cda516f3e72242e666152fd075be  {{cookiecutter.plugin_slug}}/web/src/context.ts
 2da94ef60ee421c55bafd0f329a2dc0ce2dabad08412b72bf74bf4c6611a0e81  {{cookiecutter.plugin_slug}}/web/src/Greeting.svelte
 466c20db2cc75a0465584f1400b4536d2cfc4c4873f25c5ff7b15e3ac336b4c5  {{cookiecutter.plugin_slug}}/web/src/main.ts
-29f864f94144eb3d715fdb53266e3a2de685ca3fe82e34588952173c8a9b1f8c  {{cookiecutter.plugin_slug}}/web/src/Outbox.svelte
+6ea66ae565f4d2fba50450183c32d9acea19da4e18bd096ec58359a5e1f52e97  {{cookiecutter.plugin_slug}}/web/src/Outbox.svelte
 a04fe993345044974559de28a2d5ae9c0656d619472957cdc1164fdd06a526be  {{cookiecutter.plugin_slug}}/web/src/Records.svelte
 6cbb970b81b39dccafb717be942d791ea2aebf498b692b28162b2d16cbb09d22  {{cookiecutter.plugin_slug}}/web/tsconfig.json
 335baae80ecde3c3e4090ab41d4a22d57f070f9717469237ac62a91fe8415e2d  {{cookiecutter.plugin_slug}}/web/vite.config.mjs
