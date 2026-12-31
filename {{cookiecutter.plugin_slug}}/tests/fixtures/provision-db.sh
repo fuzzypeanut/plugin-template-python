@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copied from github.com/fuzzypeanut/fuzzypeanut components/deploy/helm/fuzzypeanut/provision-db.sh (Apache-2.0) at 98bf9692.
+# Copied from github.com/fuzzypeanut/fuzzypeanut components/deploy/helm/fuzzypeanut/provision-db.sh (Apache-2.0) at 1822f7bc.
 # Creates fp_SERVICE owned by its migration role, with a runtime role. Platform services use the roles
 # fp_SERVICE_migration and fp_SERVICE_runtime. With the fourth argument `application`, the roles are named as the
 # deployment controller names a plugin's (PRD 0031): <database>_m and <database>_r. Application migrations find

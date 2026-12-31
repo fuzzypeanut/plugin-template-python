@@ -7,7 +7,8 @@ description: Provide a service to other FuzzyPeanut plugins or use one, with one
 
 Plugins cooperate only through declared, versioned capabilities with OpenAPI contracts. Never call another
 plugin's private API, read its database, or hardcode its address. The normative text for everything below is the
-platform contract `contracts/services/v1.md` at the commit that `AGENTS.md` names.
+platform contract `contracts/services/v1.md` at the commit that `AGENTS.md` names. The platform's guide
+`docs/calls-between-applications.md` at the same commit, still a draft, explains it with examples; the contract decides.
 
 ## Choose the form
 
@@ -31,6 +32,8 @@ Only the platform defines interfaces. For anything else, use a capability of you
 3. Serve it on a route of yours. Add to `plugin.json`:
    `capabilities.provided += {"id": "...", "version": "1.0.0", "route": "<route id>", "contract": {"path": "/<capability>.openapi.json", "digest": "sha256:000…"}}`
    (`tools/package.py` fills the digest and ships the file).
+   Use no parameter where another route of yours begins below the offered one, for example `/{id}` beside a route
+   `/administer`: the Gateway chooses the route by the whole address and checks the permission of that route.
 4. The provider re-checks the calling member's access on every call, exactly as for its own UI.
 5. An operation that another plugin's **server** may call says so in the contract with `x-fp-service-call`: `member`,
    `call` or `return`. Without the mark it is for browsers only. If one request can fit two operations of different
@@ -87,8 +90,9 @@ The template's answer `example=uses-service` generates a working consumer (backe
    on unmount. A capability is available only while `bindings[id]` is present.
 4. Many providers, from the page: `context.services?.providers(interface, major)` lists what this member may use, and
    `context.services.request(pluginId, interface, major, path)` calls one. Name a plugin, never an address.
-5. By grant: let an administrator choose provider and destination on your page and request the grant there
-   (`POST /api/v1/services/grants`). It works only after it is confirmed in the Administrative Shell. A grant ID that
+5. By grant: let a member with the platform's permission `platform.connections.manage` choose provider and destination
+   on your page and request the grant there (`POST /api/v1/services/grants`). It works only after it is confirmed in the
+   Administrative Shell, and a request that nobody confirms ends after 7 days. A grant ID that
    comes from a page says nothing about its target: before you store it, and with every answer of `grant_states`, compare
    consumer, provider, interface, major version, destination and directions with what you use it for. Store the grant ID with each
    piece of work, so that a later choice never redirects work that waits. The choice decides which application receives
