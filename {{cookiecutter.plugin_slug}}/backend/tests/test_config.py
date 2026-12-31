@@ -37,6 +37,16 @@ def test_config_accepts_the_services_entry_and_nothing_else_in_it():
             config(json.dumps({**CONTROLLER, "services": services}))
 
 
+def test_config_accepts_the_audit_writer_of_the_service_and_nothing_else_in_it():
+    audit = {"origin": "https://audit:8443", "issuer": "fp.workload.abc", "key": "key"}
+    known = {**CONTROLLER, "organization": "org-a", "audit": audit}
+    assert config(json.dumps(known)) == known
+    for wrong in ({"audit": {**audit, "extra": "x"}}, {"audit": {**audit, "key": 1}}, {"audit": {"key": "key"}},
+                  {"audit": None}, {"audit": True}, {"organization": 1}, {"organization": None}):
+        with pytest.raises(ValueError, match=r"invalid application\.json"):
+            config(json.dumps({**known, **wrong}))
+
+
 def test_config_refuses_a_non_workload_identity():
     with pytest.raises(ValueError, match="invalid workload identity"):
         config(json.dumps({**CONTROLLER, "workloadIdentity": "fp.user.abc"}))

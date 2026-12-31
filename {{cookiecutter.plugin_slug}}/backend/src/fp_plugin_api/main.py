@@ -48,19 +48,26 @@ from .readiness import challenge, readiness_key, readiness_proof
 BUNDLE = Path("/run/fp/workload")
 MIGRATIONS = Path("/usr/share/fp-plugin/migrations")
 FIELDS = ["authorizationOrigin", "databaseUrl", "workloadIdentity"]
+AUDIT = ["issuer", "key", "origin"]
+
+
+def texts(value: object, names: list[str]) -> bool:
+    return isinstance(value, dict) and sorted(value) == names and all(isinstance(text, str) for text in value.values())
 
 
 def config(text: str) -> dict:
     """application.json, written by the deployment controller when it enrolls this exact workload.
     Its members are camelCase (`databaseUrl`, `authorizationOrigin`, `workloadIdentity`)."""
     value = json.loads(text)
-    # The controller adds `services` when the plugin takes part in calls between applications, which
-    # a use with `providers` in plugin.json is enough for. Without it, the plugin runs and those calls are unavailable.
-    fields = {name: field for name, field in value.items() if name != "services"} if isinstance(value, dict) else {}
-    services = value.get("services", {"origin": ""}) if isinstance(value, dict) else None
-    if (sorted(fields) != FIELDS or not all(isinstance(field, str) for field in fields.values())
-            or not isinstance(services, dict) or list(services) != ["origin"]
-            or not isinstance(services["origin"], str)):
+    fields = dict(value) if isinstance(value, dict) else {}
+    # The controller adds these two for a service with `"audit": true` in plugin.json: the key writes to the
+    # organization's audit log.
+    organization = fields.pop("organization", "")
+    audit = fields.pop("audit", dict.fromkeys(AUDIT, ""))
+    # It adds `services` when the plugin takes part in calls between applications, which a use with `providers` in
+    # plugin.json is enough for. Without it, the plugin runs and those calls are unavailable.
+    services = fields.pop("services", {"origin": ""})
+    if not (texts(fields, FIELDS) and isinstance(organization, str) and texts(audit, AUDIT) and texts(services, ["origin"])):
         raise ValueError("invalid application.json")
     if not value["workloadIdentity"].startswith("fp.workload."):
         raise ValueError("invalid workload identity")
