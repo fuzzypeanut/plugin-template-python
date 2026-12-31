@@ -28,6 +28,7 @@ Write down, in the pull request description:
    references it.
 3. **Health.** Point the `health` query in `main.py` at one of your tables.
 4. **Contract.** Rewrite `api.openapi.json` to describe exactly the endpoints you serve.
+   A provider also rewrites `greetings.openapi.json`, the contract of its capability: only what other plugins may use.
 5. **Manifest.** Update `plugin.json`: description, permission descriptions, route `methods`,
    `migration.targetRevision`, and `resources` if your workload needs more than 250 mCPU / 64 MiB.
    Declare each setting you add in `settings`, or keep `[]`. `backend/examples/settings.py` shows how the

@@ -1,5 +1,6 @@
 907259e000d96a1ec0d81c4f52504343a00224e0a5d73e3eb89be93334246f0c  CLAUDE.md
 0cd3c7cd8c7bef476ef5a9b6ef3ac477b2d47075d337556eadf6983c986bb301  {{cookiecutter.plugin_slug}}/api.openapi.json
+de6b239c31adc05e57a0ab41791925c9295d0273c271ee12bb614a9436030ace  {{cookiecutter.plugin_slug}}/greetings.openapi.json
 566a178c117a94330cc5dc927e77a4ea64c4cca7fd17533c7d2f5e9b89e3a79b  {{cookiecutter.plugin_slug}}/backend/migrations/0001_greeting.sql
 f2c257156fe1087f866c79d1a5339d66aa1c3ee472a5c6e7ec87293a557f619c  {{cookiecutter.plugin_slug}}/backend/migrations/0002_mail_receiver.sql
 3dbedeb787c534dfee36d118a6f64ec259adf2b1b9afbcb9123dfc9f7a62c705  {{cookiecutter.plugin_slug}}/backend/migrations/0002_outbox.sql
@@ -26,8 +27,8 @@ ced05c08bdf317f2a3b17dcfea62f955e77be29e76448984de8c821aa561ddcb  {{cookiecutter
 652e3f52e4c6bf1299f507ff2145da09c7b1e29c6259e0fd5722312de7a1391b  {{cookiecutter.plugin_slug}}/tests/fixtures/make-fixtures.sh
 d2bd276d3e84cb9fcc979119f1513ba9d55952d2e44e8970b2bc8c1fa431fea9  {{cookiecutter.plugin_slug}}/tests/fixtures/provision-db.sh
 fbea00cfd509a0693d728969781da5bf45c26dc8ea50c732a113e5da58b78559  {{cookiecutter.plugin_slug}}/tests/fixtures/requirements.lock
-c11512aee2ec12113552439a033f47bdfed5d3ba2ce9761300fb9c32249bc975  {{cookiecutter.plugin_slug}}/tests/fixtures/validate-manifest-cases.py
-41065e90323463e350db53909c0829a11d21a236a69ff03a7ac09185159426a0  {{cookiecutter.plugin_slug}}/tests/fixtures/validate-manifest.py
+41e9eb01fc633c9cebf28556f389d1ca31047a7cd73d1795f9afe7571df10928  {{cookiecutter.plugin_slug}}/tests/fixtures/validate-manifest-cases.py
+c39b55e9d46380516251f06a689d7fa72f983f358f520b1788a7d36361fd001b  {{cookiecutter.plugin_slug}}/tests/fixtures/validate-manifest.py
 2f32472b70b9ca2c5d2fc5faa412027a160fd03b5ee44fbf791717cf0a7f0b1e  {{cookiecutter.plugin_slug}}/tests/install-browser.mjs
 911cc16556a83439af5cdd9e8469c502f8b33a70d0be32f588205ed919042402  {{cookiecutter.plugin_slug}}/tests/install.sh
 92e931bd6e938292f34e1fdf8f8e2925a91763800226490464bb90bb31e96b4e  {{cookiecutter.plugin_slug}}/tests/services.py

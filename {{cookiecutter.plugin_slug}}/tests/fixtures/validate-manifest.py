@@ -37,7 +37,14 @@ for capability in manifest.get("capabilities", {}).get("provided", []):
     contract = Path(sys.argv[2]).parent / capability["contract"]["path"].lstrip("/")
     if not contract.is_file():
         problems.append(f"the contract of {capability['id']} is not beside the manifest")
-    elif any(path.startswith("/api/") for path in json.loads(contract.read_bytes())["paths"]):
+        continue
+    try:
+        paths = json.loads(contract.read_bytes())["paths"]
+    except (ValueError, KeyError, TypeError):
+        paths = None
+    if not paths or not isinstance(paths, dict):
+        problems.append(f"the contract of {capability['id']} must be an OpenAPI file in JSON that has paths")
+    elif any(path.startswith("/api/") for path in paths):
         # The platform reads each path as one below the offered route. A full address can never be called.
         problems.append(f"the contract of {capability['id']} must name its paths below the offered route")
 for problem in problems:

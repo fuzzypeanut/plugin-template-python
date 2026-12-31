@@ -19,7 +19,7 @@
         "id": "{{ cookiecutter.plugin_id }}.greetings",
         "version": "1.0.0",
         "contract": {
-          "path": "/api.openapi.json",
+          "path": "/greetings.openapi.json",
           "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
         },
         "route": "api"

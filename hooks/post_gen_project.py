@@ -16,6 +16,8 @@ if "{{ cookiecutter.kind }}" == "provider":
     inventory = Path("THIRD_PARTY_LICENSES.md")
     inventory.write_text("".join(line for line in inventory.read_text().splitlines(keepends=True)
                                  if not line.startswith("| npm |")))
+else:
+    Path("greetings.openapi.json").unlink()
 
 # Files of the examples for services between plugins. `example=none` keeps none of them.
 EXAMPLES = {

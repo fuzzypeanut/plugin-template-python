@@ -28,6 +28,7 @@ assert manifest["settings"] == [], "a plugin without settings declares an empty 
 json.loads((root / "api.openapi.json").read_text())
 assert (root / "LICENSE").read_text().startswith("MIT License")
 assert not (root / ".licenses").exists()
+assert not (root / "greetings.openapi.json").exists(), "an application offers no capability of its own"
 leftovers = [str(path) for path in root.rglob("*") if path.is_file() and "cookiecutter." in path.read_text(errors="ignore")]
 assert not leftovers, leftovers
 print("PASS awkward answers render valid JSON, the chosen license and no leftover template variables")
@@ -73,6 +74,9 @@ for name, example in (("mail-records", "provides-service"), ("mail-records-provi
     manifest = json.loads((root / "plugin.json").read_text())
     json.loads((root / "api.openapi.json").read_text())
     offered = [item for item in manifest["capabilities"]["provided"] if "interface" in item]
+    own = [item["contract"]["path"] for item in manifest["capabilities"]["provided"] if "interface" not in item]
+    assert own == (["/greetings.openapi.json"] if "provider" in name else []), (name, own)
+    assert all(list(json.loads((root / path[1:]).read_text())["paths"]) == ["/greeting"] for path in own), name
     used = manifest["capabilities"]["consumed"]
     routes = {route["id"]: route for route in manifest["registrations"]["routes"]}
     assert [item["interface"] for item in offered] == (["fp.mail.receiver"] if example == "provides-service" else [])

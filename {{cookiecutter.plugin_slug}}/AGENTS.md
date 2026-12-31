@@ -30,7 +30,7 @@ your feature, but keep its shape (authorize, scope, validate, test).
 
 This repository was generated with the **provider** option: it is a `shared-capability-service` that
 provides the versioned capability `{{ cookiecutter.plugin_id }}.greetings` (declared under
-`capabilities.provided` in `plugin.json`, served on route `api` and described by `api.openapi.json`) to
+`capabilities.provided` in `plugin.json`, served on route `api` and described by `greetings.openapi.json`) to
 other plugins, and it has no frontend module, so `web/` does not exist. Rename the capability with your
 feature, and treat its contract as public: change it only compatibly, or publish a new major version.
 {%- endif %}
@@ -269,6 +269,9 @@ The Registry refuses a package that breaks any of these. `tests/run.sh` checks t
 | `backend/migrations/` | SQL migrations |
 | `web/src/` | Frontend module (`main.ts`), mount contract types (`context.ts`), components |
 | `plugin.json`, `api.openapi.json` | Manifest source and API contract |
+{%- if cookiecutter.kind == "provider" %}
+| `greetings.openapi.json` | Contract of the provided capability: only what other plugins may use |
+{%- endif %}
 | `contracts/` | Vendored platform contracts. Do not edit. |
 | `tests/run.sh` | The full test suite |
 | `compat/`, `tests/compat.sh`, `tests/compat/` | Platform compatibility: suite manifest, harness, regression tests |

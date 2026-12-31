@@ -47,9 +47,14 @@ print("PASS a setting outside the plugin's namespace, or declared twice, is refu
 route = manifest["registrations"]["routes"][0]
 capability = {"id": own, "version": "1.0.0", "route": route["id"], "contract": {**route["contract"], "path": "/x.json"}}
 offer = {"capabilities": {**manifest["capabilities"], "provided": [capability]}}
-for name, path, refusal in (
-    ("a path below the offered route", "/greeting", None),
-    ("a full address", route["prefix"] + "/greeting", "below the offered route"),
+for name, contract, refusal in (
+    ("a path below the offered route", json.dumps({"paths": {"/greeting": {}}}), None),
+    ("a full address", json.dumps({"paths": {route["prefix"] + "/greeting": {}}}), "below the offered route"),
+    ("a missing file", None, "is not beside the manifest"),
+    ("a file in YAML", "openapi: 3.1.0", "in JSON that has paths"),
+    ("a file without paths", json.dumps({"openapi": "3.1.0"}), "in JSON that has paths"),
+    ("a file with empty paths", json.dumps({"paths": {}}), "in JSON that has paths"),
+    ("a list", "[]", "in JSON that has paths"),
 ):
-    check(name, offer, refusal, {"/x.json": json.dumps({"paths": {path: {}}}).encode()})
-print("PASS an offered contract with full addresses, which nobody could call, is refused")
+    check(name, offer, refusal, {} if contract is None else {"/x.json": contract.encode()})
+print("PASS an offered contract that is missing, no JSON, without paths or with full addresses is refused")
