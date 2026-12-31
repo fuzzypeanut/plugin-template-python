@@ -2,6 +2,7 @@
 the Registry applies at admission. Structural only: the Registry also checks signatures, digests,
 grants and routes against live state."""
 import json
+from pathlib import Path
 import sys
 
 from jsonschema import Draft202012Validator
@@ -32,6 +33,13 @@ problems += [f"setting {name} is declared more than once" for name in sorted(set
 for route in manifest.get("registrations", {}).get("routes", []):
     if route["prefix"] != f"/api/v1/plugins/{plugin}" and not route["prefix"].startswith(f"/api/v1/plugins/{plugin}/"):
         problems.append(f"route {route['id']} must be under /api/v1/plugins/{plugin}")
+for capability in manifest.get("capabilities", {}).get("provided", []):
+    contract = Path(sys.argv[2]).parent / capability["contract"]["path"].lstrip("/")
+    if not contract.is_file():
+        problems.append(f"the contract of {capability['id']} is not beside the manifest")
+    elif any(path.startswith("/api/") for path in json.loads(contract.read_bytes())["paths"]):
+        # The platform reads each path as one below the offered route. A full address can never be called.
+        problems.append(f"the contract of {capability['id']} must name its paths below the offered route")
 for problem in problems:
     print("ERROR", problem)
 if errors or problems:

@@ -1,10 +1,10 @@
 907259e000d96a1ec0d81c4f52504343a00224e0a5d73e3eb89be93334246f0c  CLAUDE.md
-4ff790f3c067acdc30b355f6a49cef3983cbccb5c3e0dbfe5e35b4ef46889074  {{cookiecutter.plugin_slug}}/api.openapi.json
+0cd3c7cd8c7bef476ef5a9b6ef3ac477b2d47075d337556eadf6983c986bb301  {{cookiecutter.plugin_slug}}/api.openapi.json
 566a178c117a94330cc5dc927e77a4ea64c4cca7fd17533c7d2f5e9b89e3a79b  {{cookiecutter.plugin_slug}}/backend/migrations/0001_greeting.sql
 f2c257156fe1087f866c79d1a5339d66aa1c3ee472a5c6e7ec87293a557f619c  {{cookiecutter.plugin_slug}}/backend/migrations/0002_mail_receiver.sql
 3dbedeb787c534dfee36d118a6f64ec259adf2b1b9afbcb9123dfc9f7a62c705  {{cookiecutter.plugin_slug}}/backend/migrations/0002_outbox.sql
 bc5d576f3b7c77fe113c3abdbafd31fe2c4ceb28ea685ca83b69beaf153cbba1  {{cookiecutter.plugin_slug}}/CLAUDE.md
-59014f71a8c42f108a1351e41c7c0655ba69ddc8354ebcd4f4f2fe50dcce0618  {{cookiecutter.plugin_slug}}/.claude/skills/capabilities/SKILL.md
+18c89bc5c70df6eaaa87d92174efb13b638d99120d3a9059b9afaefb3ea1a879  {{cookiecutter.plugin_slug}}/.claude/skills/capabilities/SKILL.md
 335a28efb7ff6a4d407ca9a17413003d58bb2d57749072df3905b0dfbb56d8b2  {{cookiecutter.plugin_slug}}/.claude/skills/frontend-view/SKILL.md
 b623ec44ba7f08f36619bbf5b7758e2f8ca1b94e05cfbedd00df32e6f238cd44  {{cookiecutter.plugin_slug}}/.claude/skills/release/SKILL.md
 2e5ad0ae3c79610141f23cc3c01fe636f7256846f9d0461806831b091a0bdea6  {{cookiecutter.plugin_slug}}/compat/suite.json
@@ -26,8 +26,8 @@ ced05c08bdf317f2a3b17dcfea62f955e77be29e76448984de8c821aa561ddcb  {{cookiecutter
 652e3f52e4c6bf1299f507ff2145da09c7b1e29c6259e0fd5722312de7a1391b  {{cookiecutter.plugin_slug}}/tests/fixtures/make-fixtures.sh
 d2bd276d3e84cb9fcc979119f1513ba9d55952d2e44e8970b2bc8c1fa431fea9  {{cookiecutter.plugin_slug}}/tests/fixtures/provision-db.sh
 fbea00cfd509a0693d728969781da5bf45c26dc8ea50c732a113e5da58b78559  {{cookiecutter.plugin_slug}}/tests/fixtures/requirements.lock
-1f24d5211c820f7b910bf15017ad0434d5bbc56799e8df8a8aac26494466cbbb  {{cookiecutter.plugin_slug}}/tests/fixtures/validate-manifest-cases.py
-19c4e02e98c5deb2790650d492e1b7912225925c6253310ca73f7f413f497f8f  {{cookiecutter.plugin_slug}}/tests/fixtures/validate-manifest.py
+c11512aee2ec12113552439a033f47bdfed5d3ba2ce9761300fb9c32249bc975  {{cookiecutter.plugin_slug}}/tests/fixtures/validate-manifest-cases.py
+41065e90323463e350db53909c0829a11d21a236a69ff03a7ac09185159426a0  {{cookiecutter.plugin_slug}}/tests/fixtures/validate-manifest.py
 2f32472b70b9ca2c5d2fc5faa412027a160fd03b5ee44fbf791717cf0a7f0b1e  {{cookiecutter.plugin_slug}}/tests/install-browser.mjs
 911cc16556a83439af5cdd9e8469c502f8b33a70d0be32f588205ed919042402  {{cookiecutter.plugin_slug}}/tests/install.sh
 92e931bd6e938292f34e1fdf8f8e2925a91763800226490464bb90bb31e96b4e  {{cookiecutter.plugin_slug}}/tests/services.py

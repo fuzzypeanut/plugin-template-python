@@ -5,8 +5,9 @@
     "version": "1.0.0",
     "description": "Requests reach this API only through the FuzzyPeanut Gateway, which forwards a scoped delegation proof. Each request is authorized again by the platform Authorization service before any data is read or written."
   },
+  "servers": [{"url": "/api/v1/plugins/{{ cookiecutter.plugin_id }}"}],
   "paths": {
-    "/api/v1/plugins/{{ cookiecutter.plugin_id }}/greeting": {
+    "/greeting": {
       "get": {
         "operationId": "readGreeting",
         "description": "Return the calling member's greeting in the current organization, or the default greeting with revision 0.",
@@ -36,7 +37,7 @@
       }
     }
 {%- if cookiecutter.example == "provides-service" %},
-    "/api/v1/plugins/{{ cookiecutter.plugin_id }}/mail-records": {
+    "/mail-records": {
       "get": {
         "operationId": "listMailRecords",
         "description": "Return the newest 50 records that were made from email in the current organization.",
@@ -51,7 +52,7 @@
         }
       }
     },
-    "/api/v1/plugins/{{ cookiecutter.plugin_id }}/mail-destinations/{destinationId}": {
+    "/mail-destinations/{destinationId}": {
       "put": {
         "operationId": "setMailDestination",
         "description": "Open or close a destination for other applications in the current organization.",
@@ -72,7 +73,7 @@
       }
     }
 {%- elif cookiecutter.example == "uses-service" %},
-    "/api/v1/plugins/{{ cookiecutter.plugin_id }}/outbox": {
+    "/outbox": {
       "get": {
         "operationId": "readOutbox",
         "description": "Return the chosen connection with the current state of its grant, and the newest 20 messages.",
@@ -87,7 +88,7 @@
         }
       }
     },
-    "/api/v1/plugins/{{ cookiecutter.plugin_id }}/outbox/{messageId}": {
+    "/outbox/{messageId}": {
       "put": {
         "operationId": "submitMessage",
         "description": "Store a message for sending. The caller chooses the ID; a repeat with the same text has no further effect. 400 when no connection was chosen.",
@@ -107,7 +108,7 @@
         }
       }
     },
-    "/api/v1/plugins/{{ cookiecutter.plugin_id }}/outbox/{messageId}/state": {
+    "/outbox/{messageId}/state": {
       "put": {
         "operationId": "decideMessage",
         "description": "Try a held message again with the same grant and ID, or give it up. 400 when it is not held.",
@@ -127,7 +128,7 @@
         }
       }
     },
-    "/api/v1/plugins/{{ cookiecutter.plugin_id }}/connection": {
+    "/connection": {
       "put": {
         "operationId": "chooseConnection",
         "description": "Remember which grant the current organization uses for sending. The grant itself is requested at the platform.",

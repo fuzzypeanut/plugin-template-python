@@ -27,7 +27,8 @@ Only the platform defines interfaces. For anything else, use a capability of you
 ## Provide a capability of your own
 
 1. Choose an ID under your plugin: `<plugin id>.<capability>` and a SemVer version (start at `1.0.0`).
-2. Write the contract `<capability>.openapi.json` at the repository root. Keep it minimal: return
+2. Write the contract `<capability>.openapi.json` at the repository root. Its paths begin below the offered route,
+   such as `/greeting`: with a full address no page could call them. Keep it minimal: return
    references and the fields consumers truly need, never whole records.
 3. Serve it on a route of yours. Add to `plugin.json`:
    `capabilities.provided += {"id": "...", "version": "1.0.0", "route": "<route id>", "contract": {"path": "/<capability>.openapi.json", "digest": "sha256:000…"}}`

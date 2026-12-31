@@ -31,7 +31,7 @@ description: Add or change an HTTP endpoint in the plugin backend, with authoriz
    with `request.path_params["id"]`).
 3. Add the methods you serve to `registrations.routes[].methods` in `plugin.json`. Do not list methods you do
    not serve. GET implies HEAD.
-4. Document the path in `api.openapi.json`: operationId, description, `security: [{"delegation": []}]`,
+4. Document the path in `api.openapi.json`, without the plugin's prefix (`/things/{id}`): operationId, description, `security: [{"delegation": []}]`,
    request schema with `additionalProperties: false`, every response code you return.
 5. If the route needs a different permission than the existing one, stop and use skill `add-permission`.
 6. Tests:
