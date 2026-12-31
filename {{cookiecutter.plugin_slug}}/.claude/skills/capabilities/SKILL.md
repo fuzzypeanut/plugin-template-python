@@ -120,8 +120,8 @@ The template's answer `example=uses-service` generates a working consumer (backe
   unavailable and degraded all mean "not available".
 - Bytes move only through the calls above; store references, not copies, unless the interface hands content over.
 - Never log a body, a query, a label or a destination ID.
-- `application.json` has the entry `services` as soon as `plugin.json` has a use with `providers` or offers a contract with
-  `x-fp-service-call`. The generated startup code accepts it. Without the entry every call ends with `Unavailable`.
+- `application.json` has the entry `services` as soon as `plugin.json` has a use with `providers`, offers a platform interface
+  (field `interface`), or offers a contract with `x-fp-service-call`. The generated startup code accepts it. Without the entry every call ends with `Unavailable`.
 - Test: works when connected; works when absent; a repeat has one effect; a lost answer; a withdrawn grant; another
   organization, plugin, destination and direction. `tests/fixtures/authorization.py` stands in for the platform and
   refuses wrong questions. It proves that you ask correctly, not that the platform answers so.

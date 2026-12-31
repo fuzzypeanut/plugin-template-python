@@ -67,7 +67,8 @@ def config(text: str) -> dict:
     # It adds `services` when the plugin takes part in calls between applications, which a use with `providers` in
     # plugin.json is enough for. Without it, the plugin runs and those calls are unavailable.
     services = fields.pop("services", {"origin": ""})
-    if not (texts(fields, FIELDS) and isinstance(organization, str) and texts(audit, AUDIT) and texts(services, ["origin"])):
+    if not (texts(fields, FIELDS) and isinstance(organization, str) and texts(audit, AUDIT)
+            and texts(services, ["origin"])):
         raise ValueError("invalid application.json")
     if not value["workloadIdentity"].startswith("fp.workload."):
         raise ValueError("invalid workload identity")
