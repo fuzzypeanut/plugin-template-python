@@ -39,14 +39,23 @@ from .readiness import challenge, readiness_key, readiness_proof
 BUNDLE = Path("/run/fp/workload")
 MIGRATIONS = Path("/usr/share/fp-plugin/migrations")
 FIELDS = ["authorizationOrigin", "databaseUrl", "workloadIdentity"]
+AUDIT = ["issuer", "key", "origin"]
 
 
-def config(text: str) -> dict[str, str]:
+def texts(value: object, names: list[str]) -> bool:
+    return isinstance(value, dict) and sorted(value) == names and all(isinstance(text, str) for text in value.values())
+
+
+def config(text: str) -> dict:
     """application.json, written by the deployment controller when it enrolls this exact workload.
     Its members are camelCase (`databaseUrl`, `authorizationOrigin`, `workloadIdentity`)."""
     value = json.loads(text)
-    if (not isinstance(value, dict) or sorted(value) != FIELDS
-            or not all(isinstance(field, str) for field in value.values())):
+    fields = dict(value) if isinstance(value, dict) else {}
+    # The controller adds these two for a service with `"audit": true` in plugin.json: the key writes to the
+    # organization's audit log.
+    organization = fields.pop("organization", "")
+    audit = fields.pop("audit", dict.fromkeys(AUDIT, ""))
+    if not (texts(fields, FIELDS) and isinstance(organization, str) and texts(audit, AUDIT)):
         raise ValueError("invalid application.json")
     if not value["workloadIdentity"].startswith("fp.workload."):
         raise ValueError("invalid workload identity")
@@ -81,7 +90,7 @@ async def http_fault(_: Request, error: Exception) -> Response:
     return Fault({404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}.get(status, "UNAVAILABLE")).response()
 
 
-def application(settings: dict[str, str]) -> Starlette:
+def application(settings: dict) -> Starlette:
     cafile = str(BUNDLE / "gateway-ca.crt")
 
     @contextlib.asynccontextmanager
