@@ -120,8 +120,8 @@ The template's answer `example=uses-service` generates a working consumer (backe
   unavailable and degraded all mean "not available".
 - Bytes move only through the calls above; store references, not copies, unless the interface hands content over.
 - Never log a body, a query, a label or a destination ID.
-- `application.json` has the entry `services` only for a plugin that declares such a use, and the startup code
-  must accept it. Without the entry every call ends with `Unavailable`.
+- `application.json` has the entry `services` as soon as `plugin.json` has a use with `providers` or offers a contract with
+  `x-fp-service-call`. The generated startup code accepts it. Without the entry every call ends with `Unavailable`.
 - Test: works when connected; works when absent; a repeat has one effect; a lost answer; a withdrawn grant; another
   organization, plugin, destination and direction. `tests/fixtures/authorization.py` stands in for the platform and
   refuses wrong questions. It proves that you ask correctly, not that the platform answers so.
@@ -134,7 +134,7 @@ A plugin from an older template keeps working unchanged. To provide or use an in
    `web/src/context.ts`.
 2. Take the backend module `services`, `tests/services.py`, `tests/fixtures/authorization.py` and `tests/fixtures/make-fixtures.sh` from
    a project freshly generated with the matching `example`, and the lines with `FIXTURE_SERVICES` of its `tests/run.sh`.
-3. Let the startup code accept the entry `services` of `application.json`, authorize each route with its own ID and
+3. Let the startup code accept the entry `services` of `application.json`, or the plugin never starts. Authorize each route with its own ID and
    permission, and allow a larger body only where the interface needs it.
 4. Add the manifest fields, the contract copy, a migration with the next free number, the handlers and their tests.
 5. Run `bash tests/run.sh` and `bash tests/compat.sh`. Say in the release notes that the new version needs a platform

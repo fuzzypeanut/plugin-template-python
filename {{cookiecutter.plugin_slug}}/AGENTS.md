@@ -156,7 +156,7 @@ uid 999. It mounts the credential bundle read-only at `/run/fp/workload`:
 | `tls.crt`, `tls.key` | Server certificate for the HTTPS listener |
 | `gateway-ca.crt` | CA for client certificates (Gateway, controller), PostgreSQL and Authorization TLS |
 | `readiness.pk8` | Ed25519 key (PKCS#8 DER) for readiness proofs |
-| `application.json` | `{"databaseUrl", "authorizationOrigin", "workloadIdentity"}` for this exact workload |
+| `application.json` | `{"databaseUrl", "authorizationOrigin", "workloadIdentity"}` for this exact workload, and `"services": {"origin"}` when the plugin takes part in calls between applications |
 
 The workload must:
 - serve HTTPS on port 8080 and require a client certificate issued by `gateway-ca.crt`

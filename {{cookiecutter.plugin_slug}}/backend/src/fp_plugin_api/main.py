@@ -50,24 +50,18 @@ MIGRATIONS = Path("/usr/share/fp-plugin/migrations")
 FIELDS = ["authorizationOrigin", "databaseUrl", "workloadIdentity"]
 
 
-def config(text: str) -> dict{% if cookiecutter.example == "none" %}[str, str]{% endif %}:
+def config(text: str) -> dict:
     """application.json, written by the deployment controller when it enrolls this exact workload.
     Its members are camelCase (`databaseUrl`, `authorizationOrigin`, `workloadIdentity`)."""
     value = json.loads(text)
-{%- if cookiecutter.example == "none" %}
-    if (not isinstance(value, dict) or sorted(value) != FIELDS
-            or not all(isinstance(field, str) for field in value.values())):
-        raise ValueError("invalid application.json")
-{%- else %}
-    # The controller adds `services` for a plugin that provides or uses an interface. Without it, the plugin runs and
-    # calls between applications are unavailable.
+    # The controller adds `services` when the plugin takes part in calls between applications, which
+    # a use with `providers` in plugin.json is enough for. Without it, the plugin runs and those calls are unavailable.
     fields = {name: field for name, field in value.items() if name != "services"} if isinstance(value, dict) else {}
     services = value.get("services", {"origin": ""}) if isinstance(value, dict) else None
     if (sorted(fields) != FIELDS or not all(isinstance(field, str) for field in fields.values())
             or not isinstance(services, dict) or list(services) != ["origin"]
             or not isinstance(services["origin"], str)):
         raise ValueError("invalid application.json")
-{%- endif %}
     if not value["workloadIdentity"].startswith("fp.workload."):
         raise ValueError("invalid workload identity")
     return value
@@ -101,7 +95,7 @@ async def http_fault(_: Request, error: Exception) -> Response:
     return Fault({404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}.get(status, "UNAVAILABLE")).response()
 
 
-def application(settings: dict{% if cookiecutter.example == "none" %}[str, str]{% endif %}) -> Starlette:
+def application(settings: dict) -> Starlette:
     cafile = str(BUNDLE / "gateway-ca.crt")
 
     @contextlib.asynccontextmanager
