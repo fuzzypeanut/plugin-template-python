@@ -40,7 +40,8 @@ out=$(cd "$out" && pwd)
 [[ -z "$submission" ]] || submission=$(realpath -e "$submission")
 slug=${plugin##*.} publisher=${plugin%.*}
 image=$prefix-$slug
-repository=${registry:-localhost/test}/$image
+# The platform runs only images of a registry with a dot in its name. Docker finds a local image under docker.io.
+repository=${registry:-docker.io}/$image
 as_me=(--rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1)
 
 docker run "${as_me[@]}" -v "$here/..:/template:ro" -v "$out:/out" -w /out "$python" sh -ec '
